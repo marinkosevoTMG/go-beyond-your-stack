@@ -1,6 +1,6 @@
 {{define "content"}}
 <p>Pick a demo user. There is no sign-in.</p>
 <ul>
-{{range .Users}}<li>{{.Label}}</li>
+{{range .Users}}<li><a href="/users/{{.ID}}/profile">{{.Label}}</a></li>
 {{end}}</ul>
 {{end}}

@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/store"
 )
 
@@ -22,23 +23,26 @@ var staticFiles embed.FS
 
 // pageNames lists the pages. Each has a template file of the same name
 // that fills the blocks of the base template.
-var pageNames = []string{"users", "error"}
+var pageNames = []string{"users", "profile", "error"}
 
-// UserLister is what the web package needs from storage to list users.
-type UserLister interface {
+// Store is what the web package needs from storage.
+type Store interface {
 	Users(ctx context.Context) ([]store.User, error)
+	User(ctx context.Context, id string) (store.User, error)
+	UpdateUser(ctx context.Context, id string, change func(*store.User) error) error
 }
 
 // Server holds what the handlers need. Build one with New.
 type Server struct {
-	users  UserLister
+	graph  *skill.Graph
+	store  Store
 	log    *slog.Logger
 	pages  map[string]*template.Template
 	static http.Handler
 }
 
 // New parses the templates and returns a Server ready to serve.
-func New(users UserLister, log *slog.Logger) (*Server, error) {
+func New(graph *skill.Graph, st Store, log *slog.Logger) (*Server, error) {
 	pages := make(map[string]*template.Template, len(pageNames))
 	for _, name := range pageNames {
 		t, err := template.ParseFS(templateFiles, "templates/base.html", "templates/"+name+".html")
@@ -54,7 +58,8 @@ func New(users UserLister, log *slog.Logger) (*Server, error) {
 	}
 
 	return &Server{
-		users:  users,
+		graph:  graph,
+		store:  st,
 		log:    log,
 		pages:  pages,
 		static: http.StripPrefix("/static/", http.FileServerFS(static)),
@@ -65,6 +70,10 @@ func New(users UserLister, log *slog.Logger) (*Server, error) {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.handleUsers)
+	mux.HandleFunc("GET /users/{user}/profile", s.handleProfile)
+	mux.HandleFunc("POST /users/{user}/profile/skills", s.handleAddHeld)
+	mux.HandleFunc("POST /users/{user}/profile/skills/{skill}", s.handleEditHeld)
+	mux.HandleFunc("POST /users/{user}/profile/skills/{skill}/remove", s.handleRemoveHeld)
 	mux.Handle("GET /static/", s.static)
 	return mux
 }
@@ -76,7 +85,7 @@ type usersPage struct {
 }
 
 func (s *Server) handleUsers(w http.ResponseWriter, r *http.Request) {
-	users, err := s.users.Users(r.Context())
+	users, err := s.store.Users(r.Context())
 	if err != nil {
 		s.serverError(w, r, fmt.Errorf("listing users: %w", err))
 		return
@@ -99,6 +108,11 @@ func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) 
 		Title:   "Something went wrong",
 		Message: "The page could not be shown. Please try again.",
 	})
+}
+
+// notFound shows the error page with a 404 status.
+func (s *Server) notFound(w http.ResponseWriter, r *http.Request, message string) {
+	s.render(w, r, http.StatusNotFound, "error", errorPage{Title: "Not found", Message: message})
 }
 
 // render executes a page into a buffer first, so that a template failure

@@ -48,6 +48,14 @@ func TestParse(t *testing.T) {
 			wantErr: `skill 1 "Git": duplicate ID`,
 		},
 		{
+			name: "duplicate name, whatever the case",
+			input: `[
+				{"id": 1, "name": "SQL", "parent_id": null},
+				{"id": 2, "name": "sql", "parent_id": null}
+			]`,
+			wantErr: `skill 2 "sql": duplicate name`,
+		},
+		{
 			name:    "empty name",
 			input:   `[{"id": 7, "name": " ", "parent_id": null}]`,
 			wantErr: "skill 7: empty name",
@@ -90,5 +98,60 @@ func TestParse(t *testing.T) {
 				t.Errorf("Len() = %d, want %d", got, tt.wantLen)
 			}
 		})
+	}
+}
+
+func testGraph(t *testing.T) *Graph {
+	t.Helper()
+	g, err := Parse(strings.NewReader(`[
+		{"id": 92, "name": "SQL", "parent_id": null},
+		{"id": 14, "name": "PostgreSQL", "parent_id": 92},
+		{"id": 233, "name": "Git", "parent_id": null}
+	]`))
+	if err != nil {
+		t.Fatalf("Parse() error = %v", err)
+	}
+	return g
+}
+
+func TestLookup(t *testing.T) {
+	g := testGraph(t)
+	if s, ok := g.Lookup(14); !ok || s.Name != "PostgreSQL" {
+		t.Errorf("Lookup(14) = %+v, %t; want PostgreSQL", s, ok)
+	}
+	if _, ok := g.Lookup(999); ok {
+		t.Error("Lookup(999) found a skill that is not in the graph")
+	}
+}
+
+func TestByName(t *testing.T) {
+	g := testGraph(t)
+	tests := []struct {
+		name   string
+		wantID ID
+		wantOK bool
+	}{
+		{name: "PostgreSQL", wantID: 14, wantOK: true},
+		{name: "  postgresql ", wantID: 14, wantOK: true},
+		{name: "Postgres", wantOK: false},
+		{name: "", wantOK: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, ok := g.ByName(tt.name)
+			if ok != tt.wantOK || s.ID != tt.wantID {
+				t.Errorf("ByName(%q) = %d, %t; want %d, %t", tt.name, s.ID, ok, tt.wantID, tt.wantOK)
+			}
+		})
+	}
+}
+
+func TestAllIsSortedByName(t *testing.T) {
+	var names []string
+	for _, s := range testGraph(t).All() {
+		names = append(names, s.Name)
+	}
+	if got, want := strings.Join(names, ","), "Git,PostgreSQL,SQL"; got != want {
+		t.Errorf("All() names = %s, want %s", got, want)
 	}
 }

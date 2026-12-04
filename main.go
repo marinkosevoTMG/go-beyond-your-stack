@@ -87,7 +87,7 @@ func newHandler(ctx context.Context, dataFile string, log *slog.Logger) (http.Ha
 	if err != nil {
 		return nil, fmt.Errorf("opening store: %w", err)
 	}
-	srv, err := web.New(st, log)
+	srv, err := web.New(graph, st, log)
 	if err != nil {
 		return nil, fmt.Errorf("building user interface: %w", err)
 	}

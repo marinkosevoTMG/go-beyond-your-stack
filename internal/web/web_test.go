@@ -8,10 +8,12 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/store"
 )
 
@@ -23,11 +25,26 @@ func newTestHandler(t *testing.T, path string) http.Handler {
 	if err != nil {
 		t.Fatalf("store.Open() error = %v", err)
 	}
-	srv, err := New(st, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	srv, err := New(testGraph(t), st, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
 	return srv.Handler()
+}
+
+// testGraph loads the skill graph of the challenge kit.
+func testGraph(t *testing.T) *skill.Graph {
+	t.Helper()
+	f, err := os.Open(filepath.Join("..", "..", "skills.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	g, err := skill.Parse(f)
+	if err != nil {
+		t.Fatalf("skill.Parse() error = %v", err)
+	}
+	return g
 }
 
 func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder {
@@ -92,29 +109,40 @@ func TestRoutes(t *testing.T) {
 	}
 }
 
-// failingUsers is a UserLister whose store is broken.
-type failingUsers struct{}
+// failingStore is a Store whose disk is broken.
+type failingStore struct{}
 
-func (failingUsers) Users(context.Context) ([]store.User, error) {
-	return nil, errors.New("disk on fire")
+var errDisk = errors.New("disk on fire")
+
+func (failingStore) Users(context.Context) ([]store.User, error) { return nil, errDisk }
+
+func (failingStore) User(context.Context, string) (store.User, error) {
+	return store.User{}, errDisk
+}
+
+func (failingStore) UpdateUser(context.Context, string, func(*store.User) error) error {
+	return errDisk
 }
 
 func TestStoreFailureIsLoggedOnceAndHidden(t *testing.T) {
 	var logs bytes.Buffer
-	srv, err := New(failingUsers{}, slog.New(slog.NewTextHandler(&logs, nil)))
+	srv, err := New(testGraph(t), failingStore{}, slog.New(slog.NewTextHandler(&logs, nil)))
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
 
-	rec := get(t, srv.Handler(), "/")
+	for _, target := range []string{"/", "/users/php-developer/profile"} {
+		logs.Reset()
+		rec := get(t, srv.Handler(), target)
 
-	if rec.Code != http.StatusInternalServerError {
-		t.Errorf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
-	}
-	if strings.Contains(rec.Body.String(), "disk on fire") {
-		t.Error("the error page shows the internal error")
-	}
-	if got := strings.Count(logs.String(), "disk on fire"); got != 1 {
-		t.Errorf("the error was logged %d times, want once", got)
+		if rec.Code != http.StatusInternalServerError {
+			t.Errorf("GET %s: status = %d, want %d", target, rec.Code, http.StatusInternalServerError)
+		}
+		if strings.Contains(rec.Body.String(), "disk on fire") {
+			t.Errorf("GET %s: the error page shows the internal error", target)
+		}
+		if got := strings.Count(logs.String(), "disk on fire"); got != 1 {
+			t.Errorf("GET %s: the error was logged %d times, want once", target, got)
+		}
 	}
 }

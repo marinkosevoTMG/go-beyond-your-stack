@@ -3,10 +3,12 @@
 package skill
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 )
 
@@ -24,7 +26,9 @@ type Skill struct {
 // Graph is a validated set of skills. The zero value is an empty graph;
 // use Parse to build one from data.
 type Graph struct {
-	byID map[ID]Skill
+	byID   map[ID]Skill
+	byName map[string]ID // keys are normalised with nameKey
+	sorted []Skill       // by name, for listing
 }
 
 // Parse reads a JSON list of skills and validates it: IDs are unique, names
@@ -39,14 +43,20 @@ func Parse(r io.Reader) (*Graph, error) {
 	}
 
 	byID := make(map[ID]Skill, len(skills))
+	byName := make(map[string]ID, len(skills))
 	for _, s := range skills {
-		if strings.TrimSpace(s.Name) == "" {
+		key := nameKey(s.Name)
+		if key == "" {
 			return nil, fmt.Errorf("skill %d: empty name", s.ID)
 		}
 		if _, ok := byID[s.ID]; ok {
 			return nil, fmt.Errorf("skill %d %q: duplicate ID", s.ID, s.Name)
 		}
+		if _, ok := byName[key]; ok {
+			return nil, fmt.Errorf("skill %d %q: duplicate name", s.ID, s.Name)
+		}
 		byID[s.ID] = s
+		byName[key] = s.ID
 	}
 
 	// Parents are checked in a second pass because a child may be listed
@@ -56,7 +66,17 @@ func Parse(r io.Reader) (*Graph, error) {
 			return nil, fmt.Errorf("skill %d %q: %w", s.ID, s.Name, err)
 		}
 	}
-	return &Graph{byID: byID}, nil
+
+	slices.SortFunc(skills, func(a, b Skill) int {
+		return cmp.Compare(nameKey(a.Name), nameKey(b.Name))
+	})
+	return &Graph{byID: byID, byName: byName, sorted: skills}, nil
+}
+
+// nameKey is the form in which names are compared: case and surrounding
+// space do not matter.
+func nameKey(name string) string {
+	return strings.ToLower(strings.TrimSpace(name))
 }
 
 // checkParents walks from s to its root. A chain longer than the graph can
@@ -78,4 +98,25 @@ func checkParents(byID map[ID]Skill, s Skill) error {
 // Len reports the number of skills in the graph.
 func (g *Graph) Len() int {
 	return len(g.byID)
+}
+
+// Lookup returns the skill with the given ID.
+func (g *Graph) Lookup(id ID) (Skill, bool) {
+	s, ok := g.byID[id]
+	return s, ok
+}
+
+// ByName returns the skill with the given name. Case and surrounding
+// space are ignored.
+func (g *Graph) ByName(name string) (Skill, bool) {
+	id, ok := g.byName[nameKey(name)]
+	if !ok {
+		return Skill{}, false
+	}
+	return g.byID[id], true
+}
+
+// All returns every skill, sorted by name.
+func (g *Graph) All() []Skill {
+	return slices.Clone(g.sorted)
 }

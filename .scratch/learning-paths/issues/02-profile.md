@@ -4,14 +4,14 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** resolved
 
 Spec: `../spec.md`
 
-- [ ] The Profile page shows each held skill with its level (basic, working, advanced) and years
-- [ ] A skill can be found by typing part of its name
-- [ ] Adding, editing and removing a held skill is saved and survives a restart
-- [ ] An unknown skill, an invalid level or negative years is rejected with a plain message and the form is shown again
-- [ ] An unknown user returns 404
-- [ ] A test fails if a level value exists that the code does not handle
-- [ ] Work log entry D3 (data model) is added in this ticket's commits
+- [x] The Profile page shows each held skill with its level (basic, working, advanced) and years
+- [x] A skill can be found by typing part of its name
+- [x] Adding, editing and removing a held skill is saved and survives a restart
+- [x] An unknown skill, an invalid level or negative years is rejected with a plain message and the form is shown again
+- [x] An unknown user returns 404
+- [x] A test fails if a level value exists that the code does not handle
+- [x] Work log entry D3 (data model) is added in this ticket's commits

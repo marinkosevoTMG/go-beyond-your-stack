@@ -2,11 +2,14 @@ package store
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/profile"
 )
 
 func labels(users []User) []string {
@@ -122,5 +125,102 @@ func TestUsersReturnsACopy(t *testing.T) {
 	second, _ := s.Users(ctx)
 	if second[0].Label == "changed by the caller" {
 		t.Error("Users() exposed the store's own slice")
+	}
+}
+
+func TestUser(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, filepath.Join(t.TempDir(), "data.json"))
+	if err != nil {
+		t.Fatalf("Open() error = %v", err)
+	}
+
+	u, err := s.User(ctx, "php-developer")
+	if err != nil {
+		t.Fatalf("User() error = %v", err)
+	}
+	if u.Label != "PHP developer" || len(u.Profile.Held) == 0 {
+		t.Errorf("User() = %+v, want the PHP developer with a seeded profile", u)
+	}
+
+	if _, err := s.User(ctx, "nobody"); !errors.Is(err, ErrUserNotFound) {
+		t.Errorf("User(nobody) error = %v, want ErrUserNotFound", err)
+	}
+}
+
+func TestUpdateUserIsSavedAndSurvivesReopen(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "data.json")
+	s, err := Open(ctx, path)
+	if err != nil {
+		t.Fatalf("Open() error = %v", err)
+	}
+
+	err = s.UpdateUser(ctx, "new-user", func(u *User) error {
+		return u.Profile.Set(profile.Held{Skill: 233, Level: profile.Working, Years: 2})
+	})
+	if err != nil {
+		t.Fatalf("UpdateUser() error = %v", err)
+	}
+
+	reopened, err := Open(ctx, path)
+	if err != nil {
+		t.Fatalf("second Open() error = %v", err)
+	}
+	u, err := reopened.User(ctx, "new-user")
+	if err != nil {
+		t.Fatalf("User() error = %v", err)
+	}
+	if got := u.Profile.Level(233); got != profile.Working {
+		t.Errorf("level after reopen = %v, want working", got)
+	}
+}
+
+func TestUpdateUserKeepsTheOldStateWhenTheChangeFails(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, filepath.Join(t.TempDir(), "data.json"))
+	if err != nil {
+		t.Fatalf("Open() error = %v", err)
+	}
+	refused := errors.New("refused")
+
+	err = s.UpdateUser(ctx, "new-user", func(u *User) error {
+		u.Label = "half a change"
+		u.Profile.Held = append(u.Profile.Held, profile.Held{Skill: 1, Level: profile.Basic})
+		return refused
+	})
+	if !errors.Is(err, refused) {
+		t.Fatalf("UpdateUser() error = %v, want the change's own error", err)
+	}
+
+	u, _ := s.User(ctx, "new-user")
+	if u.Label != "New user" || len(u.Profile.Held) != 0 {
+		t.Errorf("a failed change was kept: %+v", u)
+	}
+}
+
+func TestUpdateUserUnknownUser(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, filepath.Join(t.TempDir(), "data.json"))
+	if err != nil {
+		t.Fatalf("Open() error = %v", err)
+	}
+	err = s.UpdateUser(ctx, "nobody", func(*User) error { return nil })
+	if !errors.Is(err, ErrUserNotFound) {
+		t.Errorf("UpdateUser(nobody) error = %v, want ErrUserNotFound", err)
+	}
+}
+
+func TestUserReturnsACopy(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, filepath.Join(t.TempDir(), "data.json"))
+	if err != nil {
+		t.Fatalf("Open() error = %v", err)
+	}
+	u, _ := s.User(ctx, "php-developer")
+	u.Profile.Held[0].Level = profile.None
+	again, _ := s.User(ctx, "php-developer")
+	if again.Profile.Held[0].Level == profile.None {
+		t.Error("User() exposed the store's own profile")
 	}
 }

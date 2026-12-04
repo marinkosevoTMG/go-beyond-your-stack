@@ -1,0 +1,53 @@
+{{define "content"}}
+<p>User: <strong>{{.User.Label}}</strong></p>
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+
+<h2>Held skills</h2>
+{{if .Rows}}
+<table id="held">
+<thead>
+<tr><th>Skill</th><th>Level</th><th>Years of experience</th><th></th></tr>
+</thead>
+<tbody>
+{{range .Rows}}{{$row := .}}
+<tr>
+<td>{{.Skill.Name}}</td>
+<td>
+<select name="level" form="edit-{{.Skill.ID}}" aria-label="Level of {{.Skill.Name}}">
+{{range $.Levels}}<option value="{{.}}"{{if eq . $row.Level}} selected{{end}}>{{.}}</option>
+{{end}}</select>
+</td>
+<td><input type="number" name="years" form="edit-{{.Skill.ID}}" value="{{.Years}}" min="0" max="60" aria-label="Years of {{.Skill.Name}}"></td>
+<td>
+<form id="edit-{{.Skill.ID}}" method="post" action="/users/{{$.User.ID}}/profile/skills/{{.Skill.ID}}"><button>Save</button></form>
+<form method="post" action="/users/{{$.User.ID}}/profile/skills/{{.Skill.ID}}/remove"><button>Remove</button></form>
+</td>
+</tr>
+{{end}}</tbody>
+</table>
+{{else}}
+<p>No skills yet. Add the first one below.</p>
+{{end}}
+
+<h2>Add a skill</h2>
+<form method="post" action="/users/{{.User.ID}}/profile/skills">
+<p>
+<label for="skill">Skill</label>
+<input id="skill" name="skill" list="skills" value="{{.Form.Skill}}" placeholder="Type part of a name" autocomplete="off" required>
+<datalist id="skills">
+{{range .Skills}}<option value="{{.Name}}">
+{{end}}</datalist>
+</p>
+<p>
+<label for="level">Level</label>
+<select id="level" name="level">
+{{range .Levels}}<option value="{{.}}"{{if eq .String $.Form.Level}} selected{{end}}>{{.}}</option>
+{{end}}</select>
+</p>
+<p>
+<label for="years">Years of experience</label>
+<input id="years" type="number" name="years" value="{{if .Form.Years}}{{.Form.Years}}{{else}}0{{end}}" min="0" max="60">
+</p>
+<button>Add skill</button>
+</form>
+{{end}}

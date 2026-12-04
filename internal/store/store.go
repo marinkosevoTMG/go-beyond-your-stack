@@ -11,7 +11,12 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/profile"
 )
+
+// ErrUserNotFound is returned when no user has the given ID.
+var ErrUserNotFound = errors.New("user not found")
 
 // formatVersion is written to the data file, so that a later format can
 // tell which one it is reading.
@@ -20,8 +25,16 @@ const formatVersion = 1
 // User is one demo user. Users are labelled by what they are and carry
 // no personal details.
 type User struct {
-	ID    string `json:"id"`
-	Label string `json:"label"`
+	ID      string          `json:"id"`
+	Label   string          `json:"label"`
+	Profile profile.Profile `json:"profile"`
+}
+
+// clone returns a copy that shares no memory with u, so that callers
+// cannot change the store's data by accident.
+func (u User) clone() User {
+	u.Profile.Held = slices.Clone(u.Profile.Held)
+	return u
 }
 
 // document is the layout of the data file.
@@ -76,7 +89,58 @@ func (s *Store) Users(ctx context.Context) ([]User, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return slices.Clone(s.doc.Users), nil
+	users := make([]User, 0, len(s.doc.Users))
+	for _, u := range s.doc.Users {
+		users = append(users, u.clone())
+	}
+	return users, nil
+}
+
+// User returns the user with the given ID, or ErrUserNotFound.
+func (s *Store) User(ctx context.Context, id string) (User, error) {
+	if err := ctx.Err(); err != nil {
+		return User{}, fmt.Errorf("reading user: %w", err)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := s.index(id)
+	if i < 0 {
+		return User{}, fmt.Errorf("user %q: %w", id, ErrUserNotFound)
+	}
+	return s.doc.Users[i].clone(), nil
+}
+
+// UpdateUser applies change to the user with the given ID and saves the
+// result. If change or the save fails, the stored user stays as it was.
+func (s *Store) UpdateUser(ctx context.Context, id string, change func(*User) error) error {
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("updating user: %w", err)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := s.index(id)
+	if i < 0 {
+		return fmt.Errorf("user %q: %w", id, ErrUserNotFound)
+	}
+
+	// change works on a copy, so a failure leaves no half-applied edit.
+	old := s.doc.Users[i]
+	updated := old.clone()
+	if err := change(&updated); err != nil {
+		return err
+	}
+	s.doc.Users[i] = updated
+	if err := s.save(); err != nil {
+		s.doc.Users[i] = old
+		return fmt.Errorf("saving user %q: %w", id, err)
+	}
+	return nil
+}
+
+// index returns the position of the user with the given ID, or -1.
+// The caller holds s.mu.
+func (s *Store) index(id string) int {
+	return slices.IndexFunc(s.doc.Users, func(u User) bool { return u.ID == id })
 }
 
 // save writes the document to a temporary file next to the data file and
@@ -116,11 +180,50 @@ func (s *Store) save() (err error) {
 	return nil
 }
 
-// demoUsers returns the users a new data file starts with.
+// Skill IDs used by the demo users. A test checks them against the skill
+// graph built into the binary.
+const (
+	skillPHP        = 1
+	skillLaravel    = 4
+	skillMySQL      = 5
+	skillJavaScript = 7
+	skillDocker     = 13
+	skillHTML       = 21
+	skillCSS        = 22
+	skillGit        = 233
+)
+
+// demoUsers returns the users a new data file starts with. All of it is
+// invented for the demo.
 func demoUsers() []User {
 	return []User{
 		{ID: "new-user", Label: "New user"},
-		{ID: "php-developer", Label: "PHP developer"},
-		{ID: "junior-frontend-developer", Label: "Junior frontend developer"},
+		{
+			ID:    "php-developer",
+			Label: "PHP developer",
+			Profile: profile.Profile{Held: []profile.Held{
+				{Skill: skillPHP, Level: profile.Advanced, Years: 6},
+				{Skill: skillLaravel, Level: profile.Advanced, Years: 5},
+				{Skill: skillMySQL, Level: profile.Working, Years: 5},
+				{Skill: skillGit, Level: profile.Working, Years: 6},
+				{Skill: skillDocker, Level: profile.Basic, Years: 1},
+			}},
+		},
+		{
+			ID:    "junior-frontend-developer",
+			Label: "Junior frontend developer",
+			Profile: profile.Profile{Held: []profile.Held{
+				{Skill: skillHTML, Level: profile.Working, Years: 2},
+				{Skill: skillCSS, Level: profile.Working, Years: 2},
+				{Skill: skillJavaScript, Level: profile.Basic, Years: 1},
+				{Skill: skillGit, Level: profile.Basic, Years: 1},
+			}},
+		},
 	}
+}
+
+// DemoUsers returns a copy of the users a new data file starts with, for
+// checks against the skill graph.
+func DemoUsers() []User {
+	return demoUsers()
 }

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/store"
 )
 
 func TestEmbeddedSkillGraphIsValid(t *testing.T) {
@@ -22,6 +23,20 @@ func TestEmbeddedSkillGraphIsValid(t *testing.T) {
 	}
 	if got, want := g.Len(), 100; got != want {
 		t.Errorf("Len() = %d, want %d", got, want)
+	}
+}
+
+func TestDemoUsersHoldOnlySkillsOfTheGraph(t *testing.T) {
+	g, err := skill.Parse(bytes.NewReader(skillsJSON))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range store.DemoUsers() {
+		for _, h := range u.Profile.Held {
+			if _, ok := g.Lookup(h.Skill); !ok {
+				t.Errorf("demo user %q holds skill %d, which is not in the graph", u.Label, h.Skill)
+			}
+		}
 	}
 }
 

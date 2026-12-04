@@ -16,7 +16,7 @@ go run .
 
 Then open <http://localhost:8080>. Stop the service with Ctrl+C.
 
-So far the service loads and checks the skill graph and lists three demo users. The other capabilities are added ticket by ticket; see [`.scratch/learning-paths/issues`](.scratch/learning-paths/issues).
+So far the service lists three demo users and lets you keep each one's skill profile: skills, levels and years of experience. The other capabilities are added ticket by ticket; see [`.scratch/learning-paths/issues`](.scratch/learning-paths/issues).
 
 ### Settings
 
