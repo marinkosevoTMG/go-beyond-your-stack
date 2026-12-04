@@ -45,3 +45,22 @@ nav strong {
 li form {
   margin: 0.25rem 0;
 }
+
+.step {
+  margin-bottom: 0.75rem;
+}
+
+.step .status {
+  display: inline-block;
+  min-width: 3.5rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+
+.step.done {
+  color: #555;
+}
+
+.step.next {
+  font-weight: 600;
+}

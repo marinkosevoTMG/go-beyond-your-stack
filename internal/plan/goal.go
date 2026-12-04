@@ -1,5 +1,5 @@
 // Package plan provides goals and what follows from them: the gap between
-// a goal and a profile. It does no I/O.
+// a goal and a profile, and the learning path that closes it. It does no I/O.
 package plan
 
 import (

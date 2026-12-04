@@ -1,0 +1,25 @@
+{{define "nav"}}{{template "usernav" .}}{{end}}
+
+{{define "content"}}
+{{with .User.Goal}}
+<p>Goal: <strong>{{.Label}}</strong> ({{.Kind}})</p>
+<p id="progress">{{$.Done}} of {{$.Total}} steps done.{{if $.AllDone}} You have reached this goal.{{end}}</p>
+
+<ol id="steps">
+{{range $.Steps}}<li class="step {{.Status}}">
+<span class="status">{{.Status}}</span>
+<strong>{{.Skill.Name}}</strong>
+{{if .Open}}from {{.Held}} to {{.Target}}{{else}}at {{.Held}}, target {{.Target}}{{end}}
+<br>
+<small>Part of the goal "{{$.User.Goal.Label}}"{{with .BuildsOn}}; builds on {{.}}{{end}}.</small>
+{{if .Open}}
+<form method="post" action="/users/{{$.User.ID}}/path/steps/{{.Skill.ID}}/done"><button>Mark done</button></form>
+{{end}}
+</li>
+{{end}}</ol>
+
+<p><small>Completion is self-assessed: marking a step done raises that skill in your profile to the target level. To undo it, lower the level on the Profile page.</small></p>
+{{else}}
+<p>No goal yet. <a href="/users/{{.User.ID}}/goal">Choose a goal</a> to get a path.</p>
+{{end}}
+{{end}}

@@ -155,3 +155,25 @@ func TestAllIsSortedByName(t *testing.T) {
 		t.Errorf("All() names = %s, want %s", got, want)
 	}
 }
+
+func TestDepthAndParent(t *testing.T) {
+	g := testGraph(t)
+	tests := []struct {
+		id         ID
+		wantDepth  int
+		wantParent ID // 0 means no parent
+	}{
+		{id: 92, wantDepth: 0},
+		{id: 14, wantDepth: 1, wantParent: 92},
+		{id: 233, wantDepth: 0},
+	}
+	for _, tt := range tests {
+		if got := g.Depth(tt.id); got != tt.wantDepth {
+			t.Errorf("Depth(%d) = %d, want %d", tt.id, got, tt.wantDepth)
+		}
+		parent, ok := g.Parent(tt.id)
+		if ok != (tt.wantParent != 0) || parent.ID != tt.wantParent {
+			t.Errorf("Parent(%d) = %d, %t; want %d", tt.id, parent.ID, ok, tt.wantParent)
+		}
+	}
+}

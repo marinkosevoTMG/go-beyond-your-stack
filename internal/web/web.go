@@ -25,7 +25,7 @@ var staticFiles embed.FS
 
 // pageNames lists the pages. Each has a template file of the same name
 // that fills the blocks of the base template.
-var pageNames = []string{"users", "profile", "goal", "review", "gap", "error"}
+var pageNames = []string{"users", "profile", "goal", "review", "gap", "path", "error"}
 
 // templateFuncs are the helpers the templates can call.
 var templateFuncs = template.FuncMap{
@@ -102,6 +102,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /users/{user}/gap/skills", s.handleAddRequirement)
 	mux.HandleFunc("POST /users/{user}/gap/skills/{skill}", s.handleRelevelRequirement)
 	mux.HandleFunc("POST /users/{user}/gap/skills/{skill}/remove", s.handleRemoveRequirement)
+	mux.HandleFunc("GET /users/{user}/path", s.handlePath)
+	mux.HandleFunc("POST /users/{user}/path/steps/{skill}/done", s.handleStepDone)
 	mux.Handle("GET /static/", s.static)
 	return mux
 }

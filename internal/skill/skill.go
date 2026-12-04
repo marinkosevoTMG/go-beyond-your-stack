@@ -120,3 +120,22 @@ func (g *Graph) ByName(name string) (Skill, bool) {
 func (g *Graph) All() []Skill {
 	return slices.Clone(g.sorted)
 }
+
+// Parent returns the parent of the skill, if it has one.
+func (g *Graph) Parent(id ID) (Skill, bool) {
+	s, ok := g.byID[id]
+	if !ok || s.ParentID == nil {
+		return Skill{}, false
+	}
+	parent, ok := g.byID[*s.ParentID]
+	return parent, ok
+}
+
+// Depth returns the number of ancestors of the skill: 0 for a root.
+func (g *Graph) Depth(id ID) int {
+	depth := 0
+	for parent, ok := g.Parent(id); ok; parent, ok = g.Parent(parent.ID) {
+		depth++
+	}
+	return depth
+}
