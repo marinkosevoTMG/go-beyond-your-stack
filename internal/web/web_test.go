@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/catalogue"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/store"
 )
@@ -25,7 +26,12 @@ func newTestHandler(t *testing.T, path string) http.Handler {
 	if err != nil {
 		t.Fatalf("store.Open() error = %v", err)
 	}
-	srv, err := New(testGraph(t), st, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	graph := testGraph(t)
+	cat, err := catalogue.Load(graph)
+	if err != nil {
+		t.Fatalf("catalogue.Load() error = %v", err)
+	}
+	srv, err := New(graph, cat, st, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
@@ -126,7 +132,12 @@ func (failingStore) UpdateUser(context.Context, string, func(*store.User) error)
 
 func TestStoreFailureIsLoggedOnceAndHidden(t *testing.T) {
 	var logs bytes.Buffer
-	srv, err := New(testGraph(t), failingStore{}, slog.New(slog.NewTextHandler(&logs, nil)))
+	graph := testGraph(t)
+	cat, err := catalogue.Load(graph)
+	if err != nil {
+		t.Fatalf("catalogue.Load() error = %v", err)
+	}
+	srv, err := New(graph, cat, failingStore{}, slog.New(slog.NewTextHandler(&logs, nil)))
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}

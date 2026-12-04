@@ -12,6 +12,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/plan"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/profile"
 )
 
@@ -28,12 +29,19 @@ type User struct {
 	ID      string          `json:"id"`
 	Label   string          `json:"label"`
 	Profile profile.Profile `json:"profile"`
+	// Goal is nil until the user confirms one.
+	Goal *plan.Goal `json:"goal,omitempty"`
 }
 
 // clone returns a copy that shares no memory with u, so that callers
 // cannot change the store's data by accident.
 func (u User) clone() User {
 	u.Profile.Held = slices.Clone(u.Profile.Held)
+	if u.Goal != nil {
+		goal := *u.Goal
+		goal.Requirements = slices.Clone(goal.Requirements)
+		u.Goal = &goal
+	}
 	return u
 }
 
@@ -187,9 +195,11 @@ const (
 	skillLaravel    = 4
 	skillMySQL      = 5
 	skillJavaScript = 7
+	skillReact      = 9
 	skillDocker     = 13
 	skillHTML       = 21
 	skillCSS        = 22
+	skillTypeScript = 26
 	skillGit        = 233
 )
 
@@ -218,6 +228,19 @@ func demoUsers() []User {
 				{Skill: skillJavaScript, Level: profile.Basic, Years: 1},
 				{Skill: skillGit, Level: profile.Basic, Years: 1},
 			}},
+			// Part-way there: HTML and CSS are already at their targets.
+			Goal: &plan.Goal{
+				Kind:  plan.Role,
+				Label: "Frontend developer (React)",
+				Requirements: []plan.Requirement{
+					{Skill: skillHTML, Target: profile.Working},
+					{Skill: skillCSS, Target: profile.Working},
+					{Skill: skillJavaScript, Target: profile.Working},
+					{Skill: skillTypeScript, Target: profile.Basic},
+					{Skill: skillReact, Target: profile.Working},
+					{Skill: skillGit, Target: profile.Working},
+				},
+			},
 		},
 	}
 }

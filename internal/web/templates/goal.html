@@ -1,0 +1,25 @@
+{{define "nav"}}{{template "usernav" .}}{{end}}
+
+{{define "content"}}
+<h2>Current goal</h2>
+{{with .User.Goal}}
+<p><strong>{{.Label}}</strong> ({{.Kind}}), {{len .Requirements}} skills. <a href="/users/{{$.User.ID}}/gap">See the gap</a></p>
+<p>Choosing a new goal below replaces this one.</p>
+{{else}}
+<p>No goal yet. Pick one from the catalogue.</p>
+{{end}}
+
+<h2>Catalogue</h2>
+{{range .Groups}}
+<h3>{{.Kind}}</h3>
+<ul>
+{{range .Entries}}<li>
+<form method="post" action="/users/{{$.User.ID}}/goal/proposal">
+<input type="hidden" name="catalogue" value="{{.ID}}">
+{{.Goal.Label}} ({{len .Goal.Requirements}} skills)
+<button>Review</button>
+</form>
+</li>
+{{end}}</ul>
+{{end}}
+{{end}}

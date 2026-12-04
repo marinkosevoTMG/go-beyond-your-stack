@@ -37,6 +37,11 @@ func TestDemoUsersHoldOnlySkillsOfTheGraph(t *testing.T) {
 				t.Errorf("demo user %q holds skill %d, which is not in the graph", u.Label, h.Skill)
 			}
 		}
+		if u.Goal != nil {
+			if err := u.Goal.Validate(g); err != nil {
+				t.Errorf("demo user %q has an invalid goal: %v", u.Label, err)
+			}
+		}
 	}
 }
 

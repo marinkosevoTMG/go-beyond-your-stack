@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/plan"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/profile"
 )
 
@@ -208,6 +209,40 @@ func TestUpdateUserUnknownUser(t *testing.T) {
 	err = s.UpdateUser(ctx, "nobody", func(*User) error { return nil })
 	if !errors.Is(err, ErrUserNotFound) {
 		t.Errorf("UpdateUser(nobody) error = %v, want ErrUserNotFound", err)
+	}
+}
+
+func TestGoalIsSavedAndCopied(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "data.json")
+	s, err := Open(ctx, path)
+	if err != nil {
+		t.Fatalf("Open() error = %v", err)
+	}
+	goal := plan.Goal{Kind: plan.Stack, Label: "Move to Go", Requirements: []plan.Requirement{
+		{Skill: 233, Target: profile.Working},
+	}}
+	err = s.UpdateUser(ctx, "new-user", func(u *User) error {
+		u.Goal = &goal
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("UpdateUser() error = %v", err)
+	}
+
+	reopened, err := Open(ctx, path)
+	if err != nil {
+		t.Fatalf("second Open() error = %v", err)
+	}
+	u, _ := reopened.User(ctx, "new-user")
+	if u.Goal == nil || u.Goal.Label != "Move to Go" || len(u.Goal.Requirements) != 1 {
+		t.Fatalf("goal after reopen = %+v", u.Goal)
+	}
+
+	u.Goal.Requirements[0].Target = profile.Advanced
+	again, _ := reopened.User(ctx, "new-user")
+	if again.Goal.Requirements[0].Target != profile.Working {
+		t.Error("User() exposed the store's own goal")
 	}
 }
 

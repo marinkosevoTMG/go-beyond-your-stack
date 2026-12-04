@@ -1,5 +1,6 @@
+{{define "nav"}}{{template "usernav" .}}{{end}}
+
 {{define "content"}}
-<p>User: <strong>{{.User.Label}}</strong></p>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 
 <h2>Held skills</h2>

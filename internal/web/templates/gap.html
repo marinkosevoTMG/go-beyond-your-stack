@@ -1,0 +1,37 @@
+{{define "nav"}}{{template "usernav" .}}{{end}}
+
+{{define "content"}}
+{{with .User.Goal}}
+<p>Goal: <strong>{{.Label}}</strong> ({{.Kind}})</p>
+
+<h2>Missing skills</h2>
+{{if $.Missing}}
+<table id="missing">
+<thead>
+<tr><th>Skill</th><th>Your level</th><th>Target level</th></tr>
+</thead>
+<tbody>
+{{range $.Missing}}<tr><td>{{.Skill.Name}}</td><td>{{.Held}}</td><td>{{.Target}}</td></tr>
+{{end}}</tbody>
+</table>
+{{else}}
+<p>Nothing is missing. You hold every skill of this goal at its target level.</p>
+{{end}}
+
+<h2>Already met</h2>
+{{if $.Met}}
+<table id="met">
+<thead>
+<tr><th>Skill</th><th>Your level</th><th>Target level</th></tr>
+</thead>
+<tbody>
+{{range $.Met}}<tr><td>{{.Skill.Name}}</td><td>{{.Held}}</td><td>{{.Target}}</td></tr>
+{{end}}</tbody>
+</table>
+{{else}}
+<p>None of this goal's skills is at its target level yet.</p>
+{{end}}
+{{else}}
+<p>No goal yet. <a href="/users/{{.User.ID}}/goal">Choose a goal</a> to see the gap.</p>
+{{end}}
+{{end}}

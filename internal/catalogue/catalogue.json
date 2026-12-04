@@ -1,0 +1,82 @@
+[
+  {
+    "id": "backend-developer-go",
+    "kind": "role",
+    "label": "Backend developer (Go)",
+    "requirements": [
+      {"skill": "Golang", "level": "advanced"},
+      {"skill": "REST API", "level": "working"},
+      {"skill": "SQL", "level": "working"},
+      {"skill": "PostgreSQL", "level": "working"},
+      {"skill": "Docker", "level": "working"},
+      {"skill": "Git", "level": "working"},
+      {"skill": "Microservices", "level": "basic"},
+      {"skill": "Linux", "level": "basic"}
+    ]
+  },
+  {
+    "id": "frontend-developer-react",
+    "kind": "role",
+    "label": "Frontend developer (React)",
+    "requirements": [
+      {"skill": "HTML", "level": "working"},
+      {"skill": "CSS", "level": "working"},
+      {"skill": "JavaScript", "level": "advanced"},
+      {"skill": "TypeScript", "level": "working"},
+      {"skill": "React.js", "level": "advanced"},
+      {"skill": "Git", "level": "working"},
+      {"skill": "Jest", "level": "basic"},
+      {"skill": "REST API", "level": "basic"}
+    ]
+  },
+  {
+    "id": "rest-api-with-relational-database",
+    "kind": "project",
+    "label": "REST API with a relational database",
+    "requirements": [
+      {"skill": "REST API", "level": "working"},
+      {"skill": "SQL", "level": "working"},
+      {"skill": "PostgreSQL", "level": "working"},
+      {"skill": "JWT", "level": "basic"},
+      {"skill": "Postman", "level": "basic"},
+      {"skill": "Docker", "level": "basic"},
+      {"skill": "Git", "level": "basic"}
+    ]
+  },
+  {
+    "id": "ai-assistant-with-retrieval",
+    "kind": "project",
+    "label": "AI assistant with retrieval",
+    "requirements": [
+      {"skill": "Python", "level": "working"},
+      {"skill": "OpenAI API", "level": "working"},
+      {"skill": "Prompt Engineering", "level": "working"},
+      {"skill": "RAG", "level": "working"},
+      {"skill": "LangChain", "level": "basic"},
+      {"skill": "REST API", "level": "basic"}
+    ]
+  },
+  {
+    "id": "move-to-go",
+    "kind": "stack",
+    "label": "Move to Go",
+    "requirements": [
+      {"skill": "Golang", "level": "working"},
+      {"skill": "Docker", "level": "working"},
+      {"skill": "PostgreSQL", "level": "basic"},
+      {"skill": "Microservices", "level": "basic"}
+    ]
+  },
+  {
+    "id": "move-to-typescript-and-node",
+    "kind": "stack",
+    "label": "Move to TypeScript and Node.js",
+    "requirements": [
+      {"skill": "JavaScript", "level": "working"},
+      {"skill": "TypeScript", "level": "working"},
+      {"skill": "Node.js", "level": "working"},
+      {"skill": "Express.js", "level": "basic"},
+      {"skill": "Jest", "level": "basic"}
+    ]
+  }
+]

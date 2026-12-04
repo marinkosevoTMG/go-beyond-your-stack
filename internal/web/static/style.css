@@ -36,3 +36,12 @@ label {
   padding-left: 0.75rem;
   color: #b00020;
 }
+
+nav a,
+nav strong {
+  margin-right: 0.75rem;
+}
+
+li form {
+  margin: 0.25rem 0;
+}

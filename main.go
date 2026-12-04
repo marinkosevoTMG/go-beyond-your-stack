@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/catalogue"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/store"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/web"
@@ -83,11 +84,16 @@ func newHandler(ctx context.Context, dataFile string, log *slog.Logger) (http.Ha
 	}
 	log.Info("skill graph loaded", "skills", graph.Len())
 
+	cat, err := catalogue.Load(graph)
+	if err != nil {
+		return nil, fmt.Errorf("loading catalogue: %w", err)
+	}
+
 	st, err := store.Open(ctx, dataFile)
 	if err != nil {
 		return nil, fmt.Errorf("opening store: %w", err)
 	}
-	srv, err := web.New(graph, st, log)
+	srv, err := web.New(graph, cat, st, log)
 	if err != nil {
 		return nil, fmt.Errorf("building user interface: %w", err)
 	}

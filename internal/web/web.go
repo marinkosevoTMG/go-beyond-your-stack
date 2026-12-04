@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/catalogue"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/store"
 )
@@ -23,7 +24,7 @@ var staticFiles embed.FS
 
 // pageNames lists the pages. Each has a template file of the same name
 // that fills the blocks of the base template.
-var pageNames = []string{"users", "profile", "error"}
+var pageNames = []string{"users", "profile", "goal", "review", "gap", "error"}
 
 // Store is what the web package needs from storage.
 type Store interface {
@@ -34,15 +35,16 @@ type Store interface {
 
 // Server holds what the handlers need. Build one with New.
 type Server struct {
-	graph  *skill.Graph
-	store  Store
-	log    *slog.Logger
-	pages  map[string]*template.Template
-	static http.Handler
+	graph     *skill.Graph
+	catalogue *catalogue.Catalogue
+	store     Store
+	log       *slog.Logger
+	pages     map[string]*template.Template
+	static    http.Handler
 }
 
 // New parses the templates and returns a Server ready to serve.
-func New(graph *skill.Graph, st Store, log *slog.Logger) (*Server, error) {
+func New(graph *skill.Graph, cat *catalogue.Catalogue, st Store, log *slog.Logger) (*Server, error) {
 	pages := make(map[string]*template.Template, len(pageNames))
 	for _, name := range pageNames {
 		t, err := template.ParseFS(templateFiles, "templates/base.html", "templates/"+name+".html")
@@ -58,11 +60,12 @@ func New(graph *skill.Graph, st Store, log *slog.Logger) (*Server, error) {
 	}
 
 	return &Server{
-		graph:  graph,
-		store:  st,
-		log:    log,
-		pages:  pages,
-		static: http.StripPrefix("/static/", http.FileServerFS(static)),
+		graph:     graph,
+		catalogue: cat,
+		store:     st,
+		log:       log,
+		pages:     pages,
+		static:    http.StripPrefix("/static/", http.FileServerFS(static)),
 	}, nil
 }
 
@@ -74,6 +77,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /users/{user}/profile/skills", s.handleAddHeld)
 	mux.HandleFunc("POST /users/{user}/profile/skills/{skill}", s.handleEditHeld)
 	mux.HandleFunc("POST /users/{user}/profile/skills/{skill}/remove", s.handleRemoveHeld)
+	mux.HandleFunc("GET /users/{user}/goal", s.handleGoal)
+	mux.HandleFunc("POST /users/{user}/goal/proposal", s.handleProposal)
+	mux.HandleFunc("POST /users/{user}/goal", s.handleConfirmGoal)
+	mux.HandleFunc("GET /users/{user}/gap", s.handleGap)
 	mux.Handle("GET /static/", s.static)
 	return mux
 }

@@ -9,6 +9,7 @@
 <body>
 <header>
 <a href="/">Learning paths</a>
+{{block "nav" .}}{{end}}
 </header>
 <main>
 <h1>{{.Title}}</h1>
@@ -16,4 +17,13 @@
 </main>
 </body>
 </html>
+{{end}}
+
+{{define "usernav"}}
+<nav aria-label="{{.User.Label}}">
+<strong>{{.User.Label}}</strong>
+<a href="/users/{{.User.ID}}/profile">Profile</a>
+<a href="/users/{{.User.ID}}/goal">Goal</a>
+<a href="/users/{{.User.ID}}/gap">Gap</a>
+</nav>
 {{end}}
