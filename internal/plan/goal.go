@@ -99,3 +99,33 @@ func Gap(p profile.Profile, g Goal) []GapItem {
 	}
 	return items
 }
+
+// Target returns the level the goal needs the skill at, and whether the
+// skill is required at all.
+func (g Goal) Target(id skill.ID) (profile.Level, bool) {
+	for _, r := range g.Requirements {
+		if r.Skill == id {
+			return r.Target, true
+		}
+	}
+	return profile.None, false
+}
+
+// Set adds the requirement, or changes the target of a skill that is
+// already required. Use Validate afterwards.
+func (g *Goal) Set(req Requirement) {
+	for i := range g.Requirements {
+		if g.Requirements[i].Skill == req.Skill {
+			g.Requirements[i] = req
+			return
+		}
+	}
+	g.Requirements = append(g.Requirements, req)
+}
+
+// Remove drops the skill from the goal and reports whether it was required.
+func (g *Goal) Remove(id skill.ID) bool {
+	before := len(g.Requirements)
+	g.Requirements = slices.DeleteFunc(g.Requirements, func(r Requirement) bool { return r.Skill == id })
+	return len(g.Requirements) < before
+}

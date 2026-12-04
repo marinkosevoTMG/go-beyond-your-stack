@@ -135,7 +135,9 @@ func TestConfirmingAGoalShowsTheGap(t *testing.T) {
 	if !strings.Contains(met, "Git") {
 		t.Errorf("met skills do not include Git: %s", met)
 	}
-	if strings.Contains(body, "Microservices") {
+	// The whole page also offers every skill for adding, so look only at
+	// the two tables.
+	if strings.Contains(missing+met, "Microservices") {
 		t.Error("the unticked skill became a requirement")
 	}
 	// Docker: held at basic, target raised to advanced on the Review page.
@@ -164,7 +166,7 @@ func TestConfirmingANewGoalReplacesTheOldOne(t *testing.T) {
 	if !strings.Contains(body, "Small API") || strings.Contains(body, "Frontend developer (React)") {
 		t.Error("the new goal did not replace the old one")
 	}
-	if strings.Contains(body, "React.js") {
+	if strings.Contains(section(body, "missing")+section(body, "met"), "React.js") {
 		t.Error("a requirement of the old goal is still on the Gap page")
 	}
 }

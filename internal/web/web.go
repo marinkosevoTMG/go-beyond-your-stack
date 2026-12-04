@@ -12,6 +12,7 @@ import (
 	"net/http"
 
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/catalogue"
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/profile"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/store"
 )
@@ -25,6 +26,22 @@ var staticFiles embed.FS
 // pageNames lists the pages. Each has a template file of the same name
 // that fills the blocks of the base template.
 var pageNames = []string{"users", "profile", "goal", "review", "gap", "error"}
+
+// templateFuncs are the helpers the templates can call.
+var templateFuncs = template.FuncMap{
+	// rowData bundles what the shared requirement row needs, because a
+	// template takes a single value.
+	"rowData": func(row gapRow, levels []profile.Level, userID string) requirementRowData {
+		return requirementRowData{Row: row, Levels: levels, UserID: userID}
+	},
+}
+
+// requirementRowData is the data of one requirement row on the Gap page.
+type requirementRowData struct {
+	Row    gapRow
+	Levels []profile.Level
+	UserID string
+}
 
 // Store is what the web package needs from storage.
 type Store interface {
@@ -47,7 +64,8 @@ type Server struct {
 func New(graph *skill.Graph, cat *catalogue.Catalogue, st Store, log *slog.Logger) (*Server, error) {
 	pages := make(map[string]*template.Template, len(pageNames))
 	for _, name := range pageNames {
-		t, err := template.ParseFS(templateFiles, "templates/base.html", "templates/"+name+".html")
+		t, err := template.New(name).Funcs(templateFuncs).
+			ParseFS(templateFiles, "templates/base.html", "templates/"+name+".html")
 		if err != nil {
 			return nil, fmt.Errorf("parsing template %q: %w", name, err)
 		}
@@ -81,6 +99,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /users/{user}/goal/proposal", s.handleProposal)
 	mux.HandleFunc("POST /users/{user}/goal", s.handleConfirmGoal)
 	mux.HandleFunc("GET /users/{user}/gap", s.handleGap)
+	mux.HandleFunc("POST /users/{user}/gap/skills", s.handleAddRequirement)
+	mux.HandleFunc("POST /users/{user}/gap/skills/{skill}", s.handleRelevelRequirement)
+	mux.HandleFunc("POST /users/{user}/gap/skills/{skill}/remove", s.handleRemoveRequirement)
 	mux.Handle("GET /static/", s.static)
 	return mux
 }

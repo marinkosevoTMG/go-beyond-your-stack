@@ -1,18 +1,33 @@
 {{define "nav"}}{{template "usernav" .}}{{end}}
 
+{{define "requirementrow"}}<tr>
+<td>{{.Row.Skill.Name}}</td>
+<td>{{.Row.Held}}</td>
+<td>
+<select name="level" form="level-{{.Row.Skill.ID}}" aria-label="Target level of {{.Row.Skill.Name}}">
+{{range .Levels}}<option value="{{.}}"{{if eq . $.Row.Target}} selected{{end}}>{{.}}</option>
+{{end}}</select>
+</td>
+<td>
+<form id="level-{{.Row.Skill.ID}}" method="post" action="/users/{{.UserID}}/gap/skills/{{.Row.Skill.ID}}"><button>Save</button></form>
+<form method="post" action="/users/{{.UserID}}/gap/skills/{{.Row.Skill.ID}}/remove"><button>Remove</button></form>
+</td>
+</tr>
+{{end}}
+
 {{define "content"}}
 {{with .User.Goal}}
 <p>Goal: <strong>{{.Label}}</strong> ({{.Kind}})</p>
+{{with $.Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 
 <h2>Missing skills</h2>
 {{if $.Missing}}
 <table id="missing">
 <thead>
-<tr><th>Skill</th><th>Your level</th><th>Target level</th></tr>
+<tr><th>Skill</th><th>Your level</th><th>Target level</th><th></th></tr>
 </thead>
 <tbody>
-{{range $.Missing}}<tr><td>{{.Skill.Name}}</td><td>{{.Held}}</td><td>{{.Target}}</td></tr>
-{{end}}</tbody>
+{{range $.Missing}}{{template "requirementrow" (rowData . $.Levels $.User.ID)}}{{end}}</tbody>
 </table>
 {{else}}
 <p>Nothing is missing. You hold every skill of this goal at its target level.</p>
@@ -22,15 +37,32 @@
 {{if $.Met}}
 <table id="met">
 <thead>
-<tr><th>Skill</th><th>Your level</th><th>Target level</th></tr>
+<tr><th>Skill</th><th>Your level</th><th>Target level</th><th></th></tr>
 </thead>
 <tbody>
-{{range $.Met}}<tr><td>{{.Skill.Name}}</td><td>{{.Held}}</td><td>{{.Target}}</td></tr>
-{{end}}</tbody>
+{{range $.Met}}{{template "requirementrow" (rowData . $.Levels $.User.ID)}}{{end}}</tbody>
 </table>
 {{else}}
 <p>None of this goal's skills is at its target level yet.</p>
 {{end}}
+
+<h2>Add a skill to the goal</h2>
+<form method="post" action="/users/{{$.User.ID}}/gap/skills">
+<p>
+<label for="skill">Skill</label>
+<input id="skill" name="skill" list="skills" value="{{$.Form.Skill}}" placeholder="Type part of a name" autocomplete="off" required>
+<datalist id="skills">
+{{range $.Skills}}<option value="{{.Name}}">
+{{end}}</datalist>
+</p>
+<p>
+<label for="level">Target level</label>
+<select id="level" name="level">
+{{range $.Levels}}<option value="{{.}}"{{if eq .String $.Form.Level}} selected{{end}}>{{.}}</option>
+{{end}}</select>
+</p>
+<button>Add to goal</button>
+</form>
 {{else}}
 <p>No goal yet. <a href="/users/{{.User.ID}}/goal">Choose a goal</a> to see the gap.</p>
 {{end}}

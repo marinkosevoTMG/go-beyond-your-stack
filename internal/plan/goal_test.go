@@ -133,3 +133,26 @@ func TestGapOfEmptyProfileMissesEverything(t *testing.T) {
 		}
 	}
 }
+
+func TestGoalSetAndRemove(t *testing.T) {
+	goal := Goal{Kind: Stack, Label: "Move to Go", Requirements: []Requirement{
+		{Skill: golang, Target: profile.Working},
+	}}
+
+	goal.Set(Requirement{Skill: git, Target: profile.Basic})
+	if target, ok := goal.Target(git); !ok || target != profile.Basic || len(goal.Requirements) != 2 {
+		t.Errorf("after adding Git: target %v, required %t, %d requirements", target, ok, len(goal.Requirements))
+	}
+
+	goal.Set(Requirement{Skill: git, Target: profile.Advanced})
+	if target, _ := goal.Target(git); target != profile.Advanced || len(goal.Requirements) != 2 {
+		t.Errorf("after re-levelling Git: target %v, %d requirements", target, len(goal.Requirements))
+	}
+
+	if !goal.Remove(git) || goal.Remove(git) {
+		t.Error("Remove() did not report true once and then false")
+	}
+	if _, ok := goal.Target(git); ok {
+		t.Error("Git is still required after removing it")
+	}
+}

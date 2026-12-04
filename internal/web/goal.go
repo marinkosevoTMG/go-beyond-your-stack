@@ -2,6 +2,7 @@ package web
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -195,12 +196,23 @@ type gapRow struct {
 	Target profile.Level
 }
 
+// requirementForm carries what was typed into the add form of the Gap
+// page, so that a rejected form can be shown again as it was.
+type requirementForm struct {
+	Skill string
+	Level string
+}
+
 // gapPage is the data of the Gap page.
 type gapPage struct {
 	Title   string
 	User    store.User
 	Missing []gapRow
 	Met     []gapRow
+	Skills  []skill.Skill
+	Levels  []profile.Level
+	Form    requirementForm
+	Error   string
 }
 
 func (s *Server) handleGap(w http.ResponseWriter, r *http.Request) {
@@ -208,7 +220,20 @@ func (s *Server) handleGap(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	page := gapPage{Title: "Gap", User: u}
+	s.renderGap(w, r, http.StatusOK, u, requirementForm{}, "")
+}
+
+// renderGap shows the Gap page. A non-empty message is shown as an input
+// error above the tables.
+func (s *Server) renderGap(w http.ResponseWriter, r *http.Request, status int, u store.User, form requirementForm, message string) {
+	page := gapPage{
+		Title:  "Gap",
+		User:   u,
+		Skills: s.graph.All(),
+		Levels: profile.HeldLevels(),
+		Form:   form,
+		Error:  message,
+	}
 	if u.Goal != nil {
 		for _, item := range plan.Gap(u.Profile, *u.Goal) {
 			sk, ok := s.graph.Lookup(item.Skill)
@@ -229,5 +254,149 @@ func (s *Server) handleGap(w http.ResponseWriter, r *http.Request) {
 		slices.SortFunc(page.Missing, byName)
 		slices.SortFunc(page.Met, byName)
 	}
-	s.render(w, r, http.StatusOK, "gap", page)
+	s.render(w, r, status, "gap", page)
+}
+
+// goalError is a goal change that was refused for a reason the user can
+// be shown.
+type goalError struct {
+	reason error
+}
+
+func (e *goalError) Error() string { return "invalid goal: " + e.reason.Error() }
+
+func (e *goalError) Unwrap() error { return e.reason }
+
+// userWithGoal loads the user named in the request path and makes sure
+// they have a goal. When it returns false, the response has been written.
+func (s *Server) userWithGoal(w http.ResponseWriter, r *http.Request) (store.User, bool) {
+	u, ok := s.userFromPath(w, r)
+	if !ok {
+		return store.User{}, false
+	}
+	if u.Goal == nil {
+		s.notFound(w, r, "This user has no goal yet.")
+		return store.User{}, false
+	}
+	return u, true
+}
+
+// requiredSkillFromPath returns the skill named in the request path if
+// the user's goal requires it. Otherwise it writes a 404 and returns false.
+func (s *Server) requiredSkillFromPath(w http.ResponseWriter, r *http.Request, u store.User) (skill.Skill, bool) {
+	sk, ok := s.skillFromPath(r)
+	if ok {
+		_, ok = u.Goal.Target(sk.ID)
+	}
+	if !ok {
+		s.notFound(w, r, "This goal does not include that skill.")
+		return skill.Skill{}, false
+	}
+	return sk, true
+}
+
+// parseTarget reads the level field of a requirement form. The message
+// is empty when the level is valid.
+func parseTarget(r *http.Request) (profile.Level, string) {
+	level, err := profile.ParseLevel(r.PostFormValue("level"))
+	if err != nil || level == profile.None {
+		return profile.None, "Choose a level from the list."
+	}
+	return level, ""
+}
+
+// changeGoal applies change to the user's goal, checks the result and
+// saves it, then answers the request: back to the Gap page when it
+// worked, the Gap page with a message when the goal would be invalid.
+func (s *Server) changeGoal(w http.ResponseWriter, r *http.Request, u store.User, form requirementForm, change func(*plan.Goal)) {
+	err := s.store.UpdateUser(r.Context(), u.ID, func(u *store.User) error {
+		if u.Goal == nil {
+			return &goalError{reason: errors.New("there is no goal to change")}
+		}
+		change(u.Goal)
+		if err := u.Goal.Validate(s.graph); err != nil {
+			return &goalError{reason: err}
+		}
+		return nil
+	})
+	var refused *goalError
+	switch {
+	case errors.As(err, &refused):
+		s.renderGap(w, r, http.StatusUnprocessableEntity, u, form, sentence(refused.reason))
+	case err != nil:
+		s.serverError(w, r, fmt.Errorf("changing goal: %w", err))
+	default:
+		http.Redirect(w, r, "/users/"+u.ID+"/gap", http.StatusSeeOther)
+	}
+}
+
+func (s *Server) handleAddRequirement(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.userWithGoal(w, r)
+	if !ok {
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+	form := requirementForm{
+		Skill: strings.TrimSpace(r.PostFormValue("skill")),
+		Level: r.PostFormValue("level"),
+	}
+	reject := func(message string) {
+		s.renderGap(w, r, http.StatusUnprocessableEntity, u, form, message)
+	}
+
+	if form.Skill == "" {
+		reject("Choose a skill to add.")
+		return
+	}
+	sk, ok := s.graph.ByName(form.Skill)
+	if !ok {
+		reject(fmt.Sprintf("%q is not in the skill graph. Choose a skill from the list.", form.Skill))
+		return
+	}
+	if _, required := u.Goal.Target(sk.ID); required {
+		reject(fmt.Sprintf("%s is already part of this goal. Change its target level in the table.", sk.Name))
+		return
+	}
+	target, message := parseTarget(r)
+	if message != "" {
+		reject(message)
+		return
+	}
+	s.changeGoal(w, r, u, form, func(g *plan.Goal) {
+		g.Set(plan.Requirement{Skill: sk.ID, Target: target})
+	})
+}
+
+func (s *Server) handleRelevelRequirement(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.userWithGoal(w, r)
+	if !ok {
+		return
+	}
+	sk, ok := s.requiredSkillFromPath(w, r, u)
+	if !ok {
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+	target, message := parseTarget(r)
+	if message != "" {
+		s.renderGap(w, r, http.StatusUnprocessableEntity, u, requirementForm{}, message)
+		return
+	}
+	s.changeGoal(w, r, u, requirementForm{}, func(g *plan.Goal) {
+		g.Set(plan.Requirement{Skill: sk.ID, Target: target})
+	})
+}
+
+func (s *Server) handleRemoveRequirement(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.userWithGoal(w, r)
+	if !ok {
+		return
+	}
+	sk, ok := s.requiredSkillFromPath(w, r, u)
+	if !ok {
+		return
+	}
+	s.changeGoal(w, r, u, requirementForm{}, func(g *plan.Goal) {
+		g.Remove(sk.ID)
+	})
 }

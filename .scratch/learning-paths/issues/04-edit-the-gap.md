@@ -4,11 +4,11 @@
 
 **Blocked by:** 03
 
-**Status:** open
+**Status:** resolved
 
 Spec: `../spec.md`
 
-- [ ] A requirement can be added with a target level, removed, and re-levelled from the Gap page
-- [ ] A skill cannot be required twice; an unknown skill or invalid level is rejected with a plain message
-- [ ] The change is saved and survives a restart
-- [ ] Web-level tests cover add, remove and re-level
+- [x] A requirement can be added with a target level, removed, and re-levelled from the Gap page
+- [x] A skill cannot be required twice; an unknown skill or invalid level is rejected with a plain message
+- [x] The change is saved and survives a restart
+- [x] Web-level tests cover add, remove and re-level
