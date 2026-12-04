@@ -1,0 +1,25 @@
+#!/bin/sh
+# Checks the "Decision: D<n>" trailers the work log asks for (.worklog/README.md).
+# A trailer must name a decision that is already in the work log.
+# A commit without a trailer is allowed: not every commit carries out a decision.
+msg_file=$1
+log=.worklog/README.md
+
+ids=$(grep -E '^Decision:' "$msg_file" | sed -E 's/^Decision:[[:space:]]*//')
+
+if [ -z "$ids" ]; then
+	echo "commit-msg: no 'Decision: D<n>' trailer. Fine if this commit carries out no decision." >&2
+	exit 0
+fi
+
+status=0
+for id in $ids; do
+	if ! printf '%s' "$id" | grep -Eq '^D[0-9]+$'; then
+		echo "commit-msg: '$id' is not a decision ID (expected D1, D2, ...), one per trailer line." >&2
+		status=1
+	elif ! git show ":$log" 2>/dev/null | grep -Eq "^### $id\\."; then
+		echo "commit-msg: $id is not in $log as staged. Log the decision first, or in this commit." >&2
+		status=1
+	fi
+done
+exit $status

@@ -1,0 +1,16 @@
+# Secrets and local config: never committed
+.env
+.env.*
+
+# Build output and local data
+/bin/
+*.exe
+*.test
+*.out
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+
+# Local Claude Code settings
+.claude/settings.local.json
