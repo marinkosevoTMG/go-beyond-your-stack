@@ -7,8 +7,8 @@ Issues and specs for this repo live as markdown files in `.scratch/`. They are c
 - One feature per directory: `.scratch/<feature-slug>/`
 - The spec is `.scratch/<feature-slug>/spec.md`
 - Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
-- A `Status:` line near the top of each issue file records its state (`open`, `claimed`, `resolved`)
-- A `Blocked by: NN, NN` line near the top lists the tickets that must be resolved first
+- A `**Status:**` line near the top of each issue file records its state (`open`, `claimed`, `resolved`)
+- A `**Blocked by:**` line near the top lists the tickets that must be resolved first
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
 - No personal details (names, emails, paths, account IDs) in any of these files
 
