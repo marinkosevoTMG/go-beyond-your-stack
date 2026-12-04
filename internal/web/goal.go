@@ -179,7 +179,7 @@ func (s *Server) handleConfirmGoal(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err := s.store.UpdateUser(r.Context(), u.ID, func(u *store.User) error {
-		u.Goal = &goal
+		u.SetGoal(goal)
 		return nil
 	})
 	if err != nil {
@@ -313,10 +313,15 @@ func (s *Server) changeGoal(w http.ResponseWriter, r *http.Request, u store.User
 		if u.Goal == nil {
 			return &goalError{reason: errors.New("there is no goal to change")}
 		}
-		change(u.Goal)
-		if err := u.Goal.Validate(s.graph); err != nil {
+		// The change is made on a copy, so that the goal as it was can
+		// be remembered for the change view.
+		changed := *u.Goal
+		changed.Requirements = slices.Clone(u.Goal.Requirements)
+		change(&changed)
+		if err := changed.Validate(s.graph); err != nil {
 			return &goalError{reason: err}
 		}
+		u.SetGoal(changed)
 		return nil
 	})
 	var refused *goalError

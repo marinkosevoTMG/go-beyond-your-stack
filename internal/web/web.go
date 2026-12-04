@@ -104,6 +104,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /users/{user}/gap/skills/{skill}/remove", s.handleRemoveRequirement)
 	mux.HandleFunc("GET /users/{user}/path", s.handlePath)
 	mux.HandleFunc("POST /users/{user}/path/steps/{skill}/done", s.handleStepDone)
+	mux.HandleFunc("POST /users/{user}/path/change/dismiss", s.handleDismissChange)
 	mux.Handle("GET /static/", s.static)
 	return mux
 }

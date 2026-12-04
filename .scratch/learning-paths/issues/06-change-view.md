@@ -4,12 +4,12 @@
 
 **Blocked by:** 04, 05
 
-**Status:** open
+**Status:** resolved
 
 Spec: `../spec.md`
 
-- [ ] After a change the Path page shows added, dropped, kept and reopened requirements
-- [ ] A dropped skill that was already learned is marked so and stays in the profile
-- [ ] Raising a target above the held level shows the step as reopened
-- [ ] Only the last change is remembered; the change view can be dismissed
-- [ ] Table-driven tests cover each group; a web-level test covers replacing the goal part-way along a path
+- [x] After a change the Path page shows added, dropped, kept and reopened requirements
+- [x] A dropped skill that was already learned is marked so and stays in the profile
+- [x] Raising a target above the held level shows the step as reopened
+- [x] Only the last change is remembered; the change view can be dismissed
+- [x] Table-driven tests cover each group; a web-level test covers replacing the goal part-way along a path

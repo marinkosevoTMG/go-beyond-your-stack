@@ -31,18 +31,36 @@ type User struct {
 	Profile profile.Profile `json:"profile"`
 	// Goal is nil until the user confirms one.
 	Goal *plan.Goal `json:"goal,omitempty"`
+	// Previous is the goal as it was before its last change, kept so that
+	// the change can be shown. It is nil when there was no change, or when
+	// the user dismissed it.
+	Previous *plan.Goal `json:"previous,omitempty"`
 }
 
 // clone returns a copy that shares no memory with u, so that callers
 // cannot change the store's data by accident.
 func (u User) clone() User {
 	u.Profile.Held = slices.Clone(u.Profile.Held)
-	if u.Goal != nil {
-		goal := *u.Goal
-		goal.Requirements = slices.Clone(goal.Requirements)
-		u.Goal = &goal
-	}
+	u.Goal = cloneGoal(u.Goal)
+	u.Previous = cloneGoal(u.Previous)
 	return u
+}
+
+// cloneGoal returns a copy of g that shares no memory with it.
+func cloneGoal(g *plan.Goal) *plan.Goal {
+	if g == nil {
+		return nil
+	}
+	c := *g
+	c.Requirements = slices.Clone(g.Requirements)
+	return &c
+}
+
+// SetGoal replaces the user's goal and remembers the one it replaces, so
+// that the change can be shown. A first goal replaces nothing.
+func (u *User) SetGoal(goal plan.Goal) {
+	u.Previous = cloneGoal(u.Goal)
+	u.Goal = &goal
 }
 
 // document is the layout of the data file.

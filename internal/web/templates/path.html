@@ -5,6 +5,31 @@
 <p>Goal: <strong>{{.Label}}</strong> ({{.Kind}})</p>
 <p id="progress">{{$.Done}} of {{$.Total}} steps done.{{if $.AllDone}} You have reached this goal.{{end}}</p>
 
+{{with $.Change}}
+<section id="change" aria-label="What changed">
+<h2>What the last change did</h2>
+<p>Compared with the goal as it was before: <strong>{{.Previous}}</strong>. Finished steps stay finished.</p>
+{{if .Added}}<h3>Added</h3>
+<ul>
+{{range .Added}}<li>{{.Name}}</li>
+{{end}}</ul>
+{{end}}{{if .Dropped}}<h3>Dropped</h3>
+<ul>
+{{range .Dropped}}<li>{{.Skill.Name}}{{if .Learned}} (already learned; it stays in your profile){{end}}</li>
+{{end}}</ul>
+{{end}}{{if .Reopened}}<h3>Reopened</h3>
+<ul>
+{{range .Reopened}}<li>{{.Name}} (the target is now above your level)</li>
+{{end}}</ul>
+{{end}}{{if .Kept}}<h3>Kept</h3>
+<ul>
+{{range .Kept}}<li>{{.Name}}</li>
+{{end}}</ul>
+{{end}}
+<form method="post" action="/users/{{$.User.ID}}/path/change/dismiss"><button>Dismiss</button></form>
+</section>
+{{end}}
+
 <ol id="steps">
 {{range $.Steps}}<li class="step {{.Status}}">
 <span class="status">{{.Status}}</span>

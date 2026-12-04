@@ -185,7 +185,7 @@ These terms are used the same way in code, tests, tickets and the UI.
 - The change view compares the two against the current profile:
   - added: in the new list only;
   - dropped: in the previous list only, marked "already learned" when held at or above its former target;
-  - reopened: in both, target raised, and now above the held level;
+  - reopened: in both, was done before the change (held at or above the former target) and the raised target is now above the held level;
   - kept: everything else in both.
 - The change view is shown on the path page after a change and can be dismissed.
 

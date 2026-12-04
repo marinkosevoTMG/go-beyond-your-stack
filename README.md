@@ -16,7 +16,7 @@ go run .
 
 Then open <http://localhost:8080>. Stop the service with Ctrl+C.
 
-So far the service covers four of the five capabilities. The skill profile holds skills, levels and years of experience. The learning path orders the missing skills into steps with a reason each, and the progress check shows what is done and what comes next; marking a step done raises that skill in the profile. The gap analysis: pick a goal from the catalogue, review it, confirm, and see which skills are missing and which are already met. On the Gap page you can add, remove and re-level the goal's skills. The other capabilities are added ticket by ticket; see [`.scratch/learning-paths/issues`](.scratch/learning-paths/issues).
+So far the service covers four of the five capabilities. The skill profile holds skills, levels and years of experience. The learning path orders the missing skills into steps with a reason each, and the progress check shows what is done and what comes next; marking a step done raises that skill in the profile. The gap analysis: pick a goal from the catalogue, review it, confirm, and see which skills are missing and which are already met. On the Gap page you can add, remove and re-level the goal's skills. After any change to the goal, the Path page shows what was added, dropped, reopened and kept. The other capabilities are added ticket by ticket; see [`.scratch/learning-paths/issues`](.scratch/learning-paths/issues).
 
 ### Settings
 

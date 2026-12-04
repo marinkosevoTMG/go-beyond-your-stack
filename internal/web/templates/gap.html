@@ -19,6 +19,7 @@
 {{with .User.Goal}}
 <p>Goal: <strong>{{.Label}}</strong> ({{.Kind}})</p>
 {{with $.Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if $.User.Previous}}<p>The goal changed. <a href="/users/{{$.User.ID}}/path">See what changed on the path</a></p>{{end}}
 
 <h2>Missing skills</h2>
 {{if $.Missing}}
