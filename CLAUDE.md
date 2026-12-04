@@ -46,3 +46,13 @@ The developer is new to Go, so explain a Go idiom the first time it appears, bri
 ## Before saying something works
 
 Run the command that proves it (`go test ./...`, `go vet ./...`, the service itself) and report the actual output. If a check could not be run, say so.
+
+## Agent skills
+
+### Issue tracker
+
+Specs and tickets are markdown files under `.scratch/`, committed with the code. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the repo root when it exists; decisions live in the work log, not in ADRs. See `docs/agents/domain.md`.
