@@ -243,3 +243,62 @@ func TestEveryStatusHasAName(t *testing.T) {
 		}
 	}
 }
+
+func TestSuggestParents(t *testing.T) {
+	g := pathGraph(t)
+	req := func(ids ...skill.ID) []Requirement {
+		var reqs []Requirement
+		for _, id := range ids {
+			reqs = append(reqs, Requirement{Skill: id, Target: profile.Working})
+		}
+		return reqs
+	}
+	tests := []struct {
+		name string
+		held []profile.Held
+		reqs []Requirement
+		want []Suggestion
+	}{
+		{
+			name: "a parent that is neither held nor proposed is suggested",
+			reqs: req(typescript),
+			want: []Suggestion{{Parent: javascript, For: typescript}},
+		},
+		{
+			name: "a held parent is not suggested",
+			held: []profile.Held{{Skill: javascript, Level: profile.Basic}},
+			reqs: req(typescript),
+		},
+		{
+			name: "a proposed parent is not suggested",
+			reqs: req(typescript, javascript),
+		},
+		{
+			name: "a parent shared by two skills is suggested once, for the first",
+			reqs: req(typescript, nodejs),
+			want: []Suggestion{{Parent: javascript, For: typescript}},
+		},
+		{
+			name: "only the direct parent is suggested",
+			reqs: req(angular),
+			want: []Suggestion{{Parent: typescript, For: angular}},
+		},
+		{
+			name: "a root skill has no parent to suggest",
+			reqs: req(git),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := SuggestParents(g, profile.Profile{Held: tt.held}, tt.reqs)
+			if len(got) != len(tt.want) {
+				t.Fatalf("SuggestParents() = %v, want %v", got, tt.want)
+			}
+			for i := range got {
+				if got[i] != tt.want[i] {
+					t.Errorf("suggestion %d = %+v, want %+v", i, got[i], tt.want[i])
+				}
+			}
+		})
+	}
+}

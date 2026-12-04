@@ -70,3 +70,13 @@ li form {
   padding: 0 1rem 1rem;
   margin-bottom: 1rem;
 }
+
+.notice {
+  border-left: 4px solid #8a6d00;
+  padding-left: 0.75rem;
+}
+
+textarea {
+  max-width: 100%;
+  font: inherit;
+}

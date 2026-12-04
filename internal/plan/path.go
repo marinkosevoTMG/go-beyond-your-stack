@@ -100,3 +100,30 @@ func Progress(steps []Step) (done, total int) {
 	}
 	return done, len(steps)
 }
+
+// Suggestion is a parent skill offered for a goal because a proposed
+// skill builds on it.
+type Suggestion struct {
+	Parent skill.ID
+	For    skill.ID // the proposed skill that builds on Parent
+}
+
+// SuggestParents returns the direct parents of the proposed skills that
+// are neither held nor proposed themselves. They are offered, never added:
+// the skill graph groups skills and does not prove a prerequisite.
+func SuggestParents(graph *skill.Graph, p profile.Profile, proposed []Requirement) []Suggestion {
+	taken := make(map[skill.ID]bool, len(proposed))
+	for _, req := range proposed {
+		taken[req.Skill] = true
+	}
+	var suggestions []Suggestion
+	for _, req := range proposed {
+		parent, ok := graph.Parent(req.Skill)
+		if !ok || taken[parent.ID] || p.Level(parent.ID) > profile.None {
+			continue
+		}
+		taken[parent.ID] = true
+		suggestions = append(suggestions, Suggestion{Parent: parent.ID, For: req.Skill})
+	}
+	return suggestions
+}

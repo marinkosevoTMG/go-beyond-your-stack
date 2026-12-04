@@ -1,7 +1,7 @@
 {{define "nav"}}{{template "usernav" .}}{{end}}
 
 {{define "content"}}
-<p>Nothing is saved until you confirm. Untick a skill to leave it out, or change its target level.</p>
+<p>Nothing is saved until you confirm. Untick a skill to leave it out, tick a suggested one to include it, or change a target level.</p>
 {{with .Source}}<p>Source of this proposal: <strong>{{.}}</strong></p>{{end}}
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 
@@ -28,7 +28,7 @@
 <input type="hidden" name="skill" value="{{.Skill.ID}}">
 <input type="checkbox" name="include-{{.Skill.ID}}"{{if .Included}} checked{{end}} aria-label="Include {{.Skill.Name}}">
 </td>
-<td>{{.Skill.Name}}</td>
+<td>{{.Skill.Name}}{{with .SuggestedFor}} <small>(suggested: {{.}} builds on it)</small>{{end}}</td>
 <td>
 <select name="level-{{.Skill.ID}}" aria-label="Target level of {{.Skill.Name}}">
 {{range $.Levels}}<option value="{{.}}"{{if eq . $row.Level}} selected{{end}}>{{.}}</option>

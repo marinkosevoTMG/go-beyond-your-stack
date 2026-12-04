@@ -12,6 +12,7 @@ import (
 	"net/http"
 
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/catalogue"
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/mapping"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/profile"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/store"
@@ -50,18 +51,24 @@ type Store interface {
 	UpdateUser(ctx context.Context, id string, change func(*store.User) error) error
 }
 
+// GoalMapper turns a goal written in free text into a proposal.
+type GoalMapper interface {
+	Map(ctx context.Context, text string) (mapping.Proposal, error)
+}
+
 // Server holds what the handlers need. Build one with New.
 type Server struct {
 	graph     *skill.Graph
 	catalogue *catalogue.Catalogue
 	store     Store
+	mapper    GoalMapper
 	log       *slog.Logger
 	pages     map[string]*template.Template
 	static    http.Handler
 }
 
 // New parses the templates and returns a Server ready to serve.
-func New(graph *skill.Graph, cat *catalogue.Catalogue, st Store, log *slog.Logger) (*Server, error) {
+func New(graph *skill.Graph, cat *catalogue.Catalogue, st Store, mapper GoalMapper, log *slog.Logger) (*Server, error) {
 	pages := make(map[string]*template.Template, len(pageNames))
 	for _, name := range pageNames {
 		t, err := template.New(name).Funcs(templateFuncs).
@@ -81,6 +88,7 @@ func New(graph *skill.Graph, cat *catalogue.Catalogue, st Store, log *slog.Logge
 		graph:     graph,
 		catalogue: cat,
 		store:     st,
+		mapper:    mapper,
 		log:       log,
 		pages:     pages,
 		static:    http.StripPrefix("/static/", http.FileServerFS(static)),

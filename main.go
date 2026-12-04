@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/catalogue"
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/mapping"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/store"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/web"
@@ -89,11 +90,16 @@ func newHandler(ctx context.Context, dataFile string, log *slog.Logger) (http.Ha
 		return nil, fmt.Errorf("loading catalogue: %w", err)
 	}
 
+	matcher, err := mapping.NewMatcher(graph)
+	if err != nil {
+		return nil, fmt.Errorf("building keyword matcher: %w", err)
+	}
+
 	st, err := store.Open(ctx, dataFile)
 	if err != nil {
 		return nil, fmt.Errorf("opening store: %w", err)
 	}
-	srv, err := web.New(graph, cat, st, log)
+	srv, err := web.New(graph, cat, st, matcher, log)
 	if err != nil {
 		return nil, fmt.Errorf("building user interface: %w", err)
 	}

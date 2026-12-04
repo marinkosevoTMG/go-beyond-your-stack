@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/catalogue"
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/mapping"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/store"
 )
@@ -31,7 +32,11 @@ func newTestHandler(t *testing.T, path string) http.Handler {
 	if err != nil {
 		t.Fatalf("catalogue.Load() error = %v", err)
 	}
-	srv, err := New(graph, cat, st, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	matcher, err := mapping.NewMatcher(graph)
+	if err != nil {
+		t.Fatalf("mapping.NewMatcher() error = %v", err)
+	}
+	srv, err := New(graph, cat, st, matcher, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
@@ -137,7 +142,7 @@ func TestStoreFailureIsLoggedOnceAndHidden(t *testing.T) {
 	if err != nil {
 		t.Fatalf("catalogue.Load() error = %v", err)
 	}
-	srv, err := New(graph, cat, failingStore{}, slog.New(slog.NewTextHandler(&logs, nil)))
+	srv, err := New(graph, cat, failingStore{}, nil, slog.New(slog.NewTextHandler(&logs, nil)))
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}

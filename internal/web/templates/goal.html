@@ -6,8 +6,19 @@
 <p><strong>{{.Label}}</strong> ({{.Kind}}), {{len .Requirements}} skills. <a href="/users/{{$.User.ID}}/gap">See the gap</a></p>
 <p>Choosing a new goal below replaces this one.</p>
 {{else}}
-<p>No goal yet. Pick one from the catalogue.</p>
+<p>No goal yet. Describe one, or pick one from the catalogue.</p>
 {{end}}
+
+<h2>Describe your goal</h2>
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{with .Notice}}<p class="notice" role="status">{{.}}</p>{{end}}
+<form method="post" action="/users/{{.User.ID}}/goal/proposal">
+<p>
+<label for="text">In your own words: a role, a project or a new stack</label><br>
+<textarea id="text" name="text" rows="3" cols="60" maxlength="{{.MaxText}}" required placeholder="I want to move to a backend role on a Go team, building APIs with Postgres and Docker">{{.Text}}</textarea>
+</p>
+<button>Propose skills</button>
+</form>
 
 <h2>Catalogue</h2>
 {{range .Groups}}

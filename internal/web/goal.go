@@ -8,8 +8,10 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/catalogue"
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/mapping"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/plan"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/profile"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
@@ -19,10 +21,14 @@ import (
 // sourceCatalogue names the catalogue as the origin of a proposal.
 const sourceCatalogue = "catalogue"
 
+// maxGoalText is the longest goal text accepted, in characters.
+const maxGoalText = 500
+
 // knownSource returns source if it names a real origin of proposals, so
 // that text made up by a client is never shown as one.
 func knownSource(source string) string {
-	if source == sourceCatalogue {
+	switch source {
+	case sourceCatalogue, string(mapping.SourceMatcher):
 		return source
 	}
 	return ""
@@ -36,9 +42,13 @@ type kindGroup struct {
 
 // goalPage is the data of the Goal page.
 type goalPage struct {
-	Title  string
-	User   store.User
-	Groups []kindGroup
+	Title   string
+	User    store.User
+	Groups  []kindGroup
+	Text    string // what was typed into the goal box
+	MaxText int
+	Error   string // an input error
+	Notice  string // not an error, but worth saying
 }
 
 func (s *Server) handleGoal(w http.ResponseWriter, r *http.Request) {
@@ -46,6 +56,11 @@ func (s *Server) handleGoal(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	s.renderGoal(w, r, http.StatusOK, goalPage{User: u})
+}
+
+// renderGoal shows the Goal page with the catalogue.
+func (s *Server) renderGoal(w http.ResponseWriter, r *http.Request, status int, page goalPage) {
 	entries := s.catalogue.Entries()
 	groups := make([]kindGroup, 0, len(plan.Kinds()))
 	for _, k := range plan.Kinds() {
@@ -57,7 +72,10 @@ func (s *Server) handleGoal(w http.ResponseWriter, r *http.Request) {
 		}
 		groups = append(groups, group)
 	}
-	s.render(w, r, http.StatusOK, "goal", goalPage{Title: "Goal", User: u, Groups: groups})
+	page.Title = "Goal"
+	page.Groups = groups
+	page.MaxText = maxGoalText
+	s.render(w, r, status, "goal", page)
 }
 
 // reviewRow is one proposed requirement on the Review page.
@@ -65,6 +83,9 @@ type reviewRow struct {
 	Skill    skill.Skill
 	Level    profile.Level
 	Included bool
+	// SuggestedFor names the proposed skill that builds on this one. It
+	// is empty for a row that was proposed in its own right.
+	SuggestedFor string
 }
 
 // reviewPage is the data of the Review page. A proposal lives only in
@@ -87,23 +108,65 @@ func (s *Server) handleProposal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
-	entry, ok := s.catalogue.Lookup(r.PostFormValue("catalogue"))
-	if !ok {
-		s.notFound(w, r, "There is no such goal in the catalogue.")
+
+	// A goal comes either from the catalogue or from free text.
+	if id := r.PostFormValue("catalogue"); id != "" {
+		entry, ok := s.catalogue.Lookup(id)
+		if !ok {
+			s.notFound(w, r, "There is no such goal in the catalogue.")
+			return
+		}
+		s.renderProposal(w, r, u, entry.Goal, sourceCatalogue)
 		return
 	}
 
-	rows := make([]reviewRow, 0, len(entry.Goal.Requirements))
-	for _, req := range entry.Goal.Requirements {
-		// The catalogue was checked against the graph at start.
-		sk, _ := s.graph.Lookup(req.Skill)
+	text := strings.TrimSpace(r.PostFormValue("text"))
+	switch {
+	case text == "":
+		s.renderGoal(w, r, http.StatusUnprocessableEntity, goalPage{User: u,
+			Error: "Describe your goal in a sentence, or pick one from the catalogue."})
+		return
+	case utf8.RuneCountInString(text) > maxGoalText:
+		s.renderGoal(w, r, http.StatusUnprocessableEntity, goalPage{User: u, Text: text,
+			Error: fmt.Sprintf("The goal text can have at most %d characters.", maxGoalText)})
+		return
+	}
+
+	proposal, err := s.mapper.Map(r.Context(), text)
+	if err != nil {
+		s.serverError(w, r, fmt.Errorf("mapping goal text: %w", err))
+		return
+	}
+	if len(proposal.Requirements) == 0 {
+		s.renderGoal(w, r, http.StatusOK, goalPage{User: u, Text: text,
+			Notice: "No skills of the skill graph were found in your text. Name the technologies you mean, or pick a goal from the catalogue below."})
+		return
+	}
+	goal := plan.Goal{Kind: proposal.Kind, Label: proposal.Label, Requirements: proposal.Requirements}
+	s.renderProposal(w, r, u, goal, string(proposal.Source))
+}
+
+// renderProposal shows a proposed goal on the Review page, followed by
+// the parents it suggests. Nothing is stored.
+func (s *Server) renderProposal(w http.ResponseWriter, r *http.Request, u store.User, goal plan.Goal, source string) {
+	rows := make([]reviewRow, 0, len(goal.Requirements))
+	for _, req := range goal.Requirements {
+		sk, ok := s.graph.Lookup(req.Skill)
+		if !ok {
+			continue // not a skill of the graph: never offered
+		}
 		rows = append(rows, reviewRow{Skill: sk, Level: req.Target, Included: true})
+	}
+	for _, sug := range plan.SuggestParents(s.graph, u.Profile, goal.Requirements) {
+		parent, _ := s.graph.Lookup(sug.Parent)
+		child, _ := s.graph.Lookup(sug.For)
+		rows = append(rows, reviewRow{Skill: parent, Level: profile.Basic, SuggestedFor: child.Name})
 	}
 	s.renderReview(w, r, http.StatusOK, reviewPage{
 		User:   u,
-		Kind:   entry.Goal.Kind,
-		Label:  entry.Goal.Label,
-		Source: sourceCatalogue,
+		Kind:   goal.Kind,
+		Label:  goal.Label,
+		Source: source,
 		Rows:   rows,
 	})
 }
