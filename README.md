@@ -8,7 +8,30 @@ The challenge brief is in [`CHALLENGE.md`](CHALLENGE.md), the skill graph in [`s
 
 ## Run it locally
 
-Nothing runs yet. This section is filled in with the first working command.
+You need Go 1.27 or newer. No API key and no other setup is needed.
+
+```
+go run .
+```
+
+Then open <http://localhost:8080>. Stop the service with Ctrl+C.
+
+So far the service loads and checks the skill graph and lists three demo users. The other capabilities are added ticket by ticket; see [`.scratch/learning-paths/issues`](.scratch/learning-paths/issues).
+
+### Settings
+
+All settings come from the environment and have defaults.
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `LEARNPATH_ADDR` | `localhost:8080` | Where the user interface is served |
+| `LEARNPATH_DATA` | `learnpath-data.json` | The file that stores users. It is created on first start with the demo users; delete it to start again |
+
+### Tests
+
+```
+go test ./...
+```
 
 ## Development
 

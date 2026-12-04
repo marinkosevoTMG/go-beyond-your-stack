@@ -1,0 +1,13 @@
+/* Plain styling until the visual design lands. */
+body {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+header {
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 0.5rem;
+}
