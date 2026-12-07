@@ -20,13 +20,26 @@ import (
 )
 
 // newTestHandler builds the handler the way the service does, on a data
-// file at path.
+// file at path, with the LLM switched off.
 func newTestHandler(t *testing.T, path string) http.Handler {
+	t.Helper()
+	return newTestHandlerWithLLM(t, path, mapping.Disabled(mapping.FailureOff))
+}
+
+// newTestHandlerWithLLM is newTestHandler with llm in the LLM's place.
+func newTestHandlerWithLLM(t *testing.T, path string, llm mapping.Mapper) http.Handler {
 	t.Helper()
 	st, err := store.Open(context.Background(), path)
 	if err != nil {
 		t.Fatalf("store.Open() error = %v", err)
 	}
+	return newTestServer(t, st, llm, io.Discard).Handler()
+}
+
+// newTestServer wires a Server from the kit's skill graph, the built-in
+// catalogue and the given store and LLM.
+func newTestServer(t *testing.T, st Store, llm mapping.Mapper, logs io.Writer) *Server {
+	t.Helper()
 	graph := testGraph(t)
 	cat, err := catalogue.Load(graph)
 	if err != nil {
@@ -36,11 +49,18 @@ func newTestHandler(t *testing.T, path string) http.Handler {
 	if err != nil {
 		t.Fatalf("mapping.NewMatcher() error = %v", err)
 	}
-	srv, err := New(graph, cat, st, matcher, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	srv, err := New(Deps{
+		Graph:     graph,
+		Catalogue: cat,
+		Store:     st,
+		Mapper:    mapping.NewChain(llm, matcher),
+		LLMStatus: func() string { return "off" },
+		Log:       slog.New(slog.NewTextHandler(logs, nil)),
+	})
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
-	return srv.Handler()
+	return srv
 }
 
 // testGraph loads the skill graph of the challenge kit.
@@ -137,15 +157,7 @@ func (failingStore) UpdateUser(context.Context, string, func(*store.User) error)
 
 func TestStoreFailureIsLoggedOnceAndHidden(t *testing.T) {
 	var logs bytes.Buffer
-	graph := testGraph(t)
-	cat, err := catalogue.Load(graph)
-	if err != nil {
-		t.Fatalf("catalogue.Load() error = %v", err)
-	}
-	srv, err := New(graph, cat, failingStore{}, nil, slog.New(slog.NewTextHandler(&logs, nil)))
-	if err != nil {
-		t.Fatalf("New() error = %v", err)
-	}
+	srv := newTestServer(t, failingStore{}, mapping.Disabled(mapping.FailureOff), &logs)
 
 	for _, target := range []string{"/", "/users/php-developer/profile"} {
 		logs.Reset()

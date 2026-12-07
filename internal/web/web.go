@@ -56,6 +56,18 @@ type GoalMapper interface {
 	Map(ctx context.Context, text string) (mapping.Proposal, error)
 }
 
+// Deps is what a Server is built from.
+type Deps struct {
+	Graph     *skill.Graph
+	Catalogue *catalogue.Catalogue
+	Store     Store
+	Mapper    GoalMapper
+	// LLMStatus describes the state of the LLM for the line shown on
+	// every page, for example "off".
+	LLMStatus func() string
+	Log       *slog.Logger
+}
+
 // Server holds what the handlers need. Build one with New.
 type Server struct {
 	graph     *skill.Graph
@@ -68,10 +80,11 @@ type Server struct {
 }
 
 // New parses the templates and returns a Server ready to serve.
-func New(graph *skill.Graph, cat *catalogue.Catalogue, st Store, mapper GoalMapper, log *slog.Logger) (*Server, error) {
+func New(d Deps) (*Server, error) {
+	funcs := template.FuncMap{"llmStatus": d.LLMStatus}
 	pages := make(map[string]*template.Template, len(pageNames))
 	for _, name := range pageNames {
-		t, err := template.New(name).Funcs(templateFuncs).
+		t, err := template.New(name).Funcs(templateFuncs).Funcs(funcs).
 			ParseFS(templateFiles, "templates/base.html", "templates/"+name+".html")
 		if err != nil {
 			return nil, fmt.Errorf("parsing template %q: %w", name, err)
@@ -85,11 +98,11 @@ func New(graph *skill.Graph, cat *catalogue.Catalogue, st Store, mapper GoalMapp
 	}
 
 	return &Server{
-		graph:     graph,
-		catalogue: cat,
-		store:     st,
-		mapper:    mapper,
-		log:       log,
+		graph:     d.Graph,
+		catalogue: d.Catalogue,
+		store:     d.Store,
+		mapper:    d.Mapper,
+		log:       d.Log,
 		pages:     pages,
 		static:    http.StripPrefix("/static/", http.FileServerFS(static)),
 	}, nil

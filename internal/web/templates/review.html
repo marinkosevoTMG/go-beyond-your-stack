@@ -3,6 +3,13 @@
 {{define "content"}}
 <p>Nothing is saved until you confirm. Untick a skill to leave it out, tick a suggested one to include it, or change a target level.</p>
 {{with .Source}}<p>Source of this proposal: <strong>{{.}}</strong></p>{{end}}
+{{with .FallbackReason}}<p class="notice" role="status">The LLM was not used: {{.}}. The skills below were found by matching skill names in your text.</p>{{end}}
+{{if .Discarded}}<p class="notice" role="status">{{.Discarded}} suggestion{{if ne .Discarded 1}}s{{end}} of the LLM {{if eq .Discarded 1}}was{{else}}were{{end}} discarded: not a skill of the skill graph, a repeated skill, or an invalid level. The list below may be incomplete.</p>{{end}}
+{{if .ShowContrast}}
+<section id="contrast">
+<p>Matching skill names alone would have found: {{range $i, $name := .KeywordsFound}}{{if $i}}, {{end}}<strong>{{$name}}</strong>{{else}}nothing{{end}}. Skills marked "added by the LLM" go beyond the words of your text.</p>
+</section>
+{{end}}
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 
 <form method="post" action="/users/{{.User.ID}}/goal">
@@ -28,7 +35,7 @@
 <input type="hidden" name="skill" value="{{.Skill.ID}}">
 <input type="checkbox" name="include-{{.Skill.ID}}"{{if .Included}} checked{{end}} aria-label="Include {{.Skill.Name}}">
 </td>
-<td>{{.Skill.Name}}{{with .SuggestedFor}} <small>(suggested: {{.}} builds on it)</small>{{end}}</td>
+<td>{{.Skill.Name}}{{with .SuggestedFor}} <small>(suggested: {{.}} builds on it)</small>{{end}}{{if .AddedByLLM}} <small class="llm">(added by the LLM)</small>{{end}}</td>
 <td>
 <select name="level-{{.Skill.ID}}" aria-label="Target level of {{.Skill.Name}}">
 {{range $.Levels}}<option value="{{.}}"{{if eq . $row.Level}} selected{{end}}>{{.}}</option>

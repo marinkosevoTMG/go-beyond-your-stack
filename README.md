@@ -16,7 +16,30 @@ go run .
 
 Then open <http://localhost:8080>. Stop the service with Ctrl+C.
 
-So far the service covers four of the five capabilities. The skill profile holds skills, levels and years of experience. The learning path orders the missing skills into steps with a reason each, and the progress check shows what is done and what comes next; marking a step done raises that skill in the profile. The gap analysis: describe a goal in your own words (a keyword matcher finds the skills you name) or pick one from the catalogue, review it, confirm, and see which skills are missing and which are already met. On the Gap page you can add, remove and re-level the goal's skills. After any change to the goal, the Path page shows what was added, dropped, reopened and kept. The other capabilities are added ticket by ticket; see [`.scratch/learning-paths/issues`](.scratch/learning-paths/issues).
+All five capabilities work:
+
+- **Skill profile.** Each demo user holds skills with a level (basic, working, advanced) and years of experience.
+- **Gap analysis.** Describe a goal in your own words, or pick one from the catalogue of roles, projects and stacks. Review the proposed skills, confirm, and see which are missing and which are already met. Skills can be added, removed and re-levelled.
+- **Learning path.** The missing skills become ordered steps, each with a reason.
+- **Progress check.** Mark a step done, see what comes next, and see what a change to the goal did to the path.
+- **Agent feature.** With the LLM on, a language model reads the goal text and proposes the skills and levels it needs, including ones the text only implies. See below.
+
+### The LLM, and what happens without it
+
+The service makes one kind of LLM call: when you submit a goal in free text, the text and the list of skills are sent to a model through [OpenRouter](https://openrouter.ai), and the model answers with skills and levels from that list. Its answer is checked against the skill graph in code, and nothing is saved until you confirm it on the Review page. Your profile is never sent.
+
+**No key is needed.** By default the LLM is off and a keyword matcher finds the skills you name in the text. The same happens whenever the LLM call fails: the page shows the matcher's proposal and says why the LLM was not used. Each page shows the LLM's state at the top.
+
+To switch the LLM on, set these in your own shell (never in a file in this repository):
+
+```
+export LEARNPATH_LLM=on
+export OPENROUTER_API_KEY=...        # your own OpenRouter key
+export LEARNPATH_LLM_MODEL=...       # an OpenRouter model that supports structured outputs
+go run .
+```
+
+With the LLM on, the goal text you type is sent to OpenRouter and the model's provider. All demo data in this repository is invented.
 
 ### Settings
 
@@ -26,6 +49,11 @@ All settings come from the environment and have defaults.
 |---|---|---|
 | `LEARNPATH_ADDR` | `localhost:8080` | Where the user interface is served |
 | `LEARNPATH_DATA` | `learnpath-data.json` | The file that stores users. It is created on first start with the demo users; delete it to start again |
+| `LEARNPATH_LLM` | `off` | `on` to ask the LLM for goal proposals |
+| `OPENROUTER_API_KEY` | none | The key for the LLM call. Without it the LLM stays unused and the page says so |
+| `LEARNPATH_LLM_MODEL` | none | The OpenRouter model name. Required when the LLM is on |
+| `LEARNPATH_LLM_TIMEOUT` | `15s` | The longest one LLM call may take before the keyword matcher takes over |
+| `LEARNPATH_LLM_URL` | OpenRouter's chat completions endpoint | Another OpenAI-compatible endpoint |
 
 ### Tests
 

@@ -19,7 +19,7 @@ import (
 )
 
 // sourceCatalogue names the catalogue as the origin of a proposal.
-const sourceCatalogue = "catalogue"
+const sourceCatalogue mapping.Source = "catalogue"
 
 // maxGoalText is the longest goal text accepted, in characters.
 const maxGoalText = 500
@@ -27,8 +27,8 @@ const maxGoalText = 500
 // knownSource returns source if it names a real origin of proposals, so
 // that text made up by a client is never shown as one.
 func knownSource(source string) string {
-	switch source {
-	case sourceCatalogue, string(mapping.SourceMatcher):
+	switch mapping.Source(source) {
+	case sourceCatalogue, mapping.SourceMatcher, mapping.SourceLLM:
 		return source
 	}
 	return ""
@@ -86,6 +86,9 @@ type reviewRow struct {
 	// SuggestedFor names the proposed skill that builds on this one. It
 	// is empty for a row that was proposed in its own right.
 	SuggestedFor string
+	// AddedByLLM marks a skill the LLM proposed that the keyword matcher
+	// alone would not have found.
+	AddedByLLM bool
 }
 
 // reviewPage is the data of the Review page. A proposal lives only in
@@ -96,10 +99,19 @@ type reviewPage struct {
 	Kind   plan.Kind
 	Label  string
 	Source string
-	Rows   []reviewRow
-	Kinds  []plan.Kind
-	Levels []profile.Level
-	Error  string
+	// FallbackReason says why the LLM was not used; empty when it was,
+	// or when it was never asked.
+	FallbackReason string
+	// Discarded counts the LLM's suggestions that were dropped as invalid.
+	Discarded int
+	// ShowContrast is true when the LLM is the source; KeywordsFound then
+	// names what the keyword matcher alone finds in the same text.
+	ShowContrast  bool
+	KeywordsFound []string
+	Rows          []reviewRow
+	Kinds         []plan.Kind
+	Levels        []profile.Level
+	Error         string
 }
 
 func (s *Server) handleProposal(w http.ResponseWriter, r *http.Request) {
@@ -116,7 +128,12 @@ func (s *Server) handleProposal(w http.ResponseWriter, r *http.Request) {
 			s.notFound(w, r, "There is no such goal in the catalogue.")
 			return
 		}
-		s.renderProposal(w, r, u, entry.Goal, sourceCatalogue)
+		s.renderProposal(w, r, u, mapping.Proposal{
+			Kind:         entry.Goal.Kind,
+			Label:        entry.Goal.Label,
+			Requirements: entry.Goal.Requirements,
+			Source:       sourceCatalogue,
+		})
 		return
 	}
 
@@ -142,33 +159,48 @@ func (s *Server) handleProposal(w http.ResponseWriter, r *http.Request) {
 			Notice: "No skills of the skill graph were found in your text. Name the technologies you mean, or pick a goal from the catalogue below."})
 		return
 	}
-	goal := plan.Goal{Kind: proposal.Kind, Label: proposal.Label, Requirements: proposal.Requirements}
-	s.renderProposal(w, r, u, goal, string(proposal.Source))
+	s.renderProposal(w, r, u, proposal)
 }
 
-// renderProposal shows a proposed goal on the Review page, followed by
-// the parents it suggests. Nothing is stored.
-func (s *Server) renderProposal(w http.ResponseWriter, r *http.Request, u store.User, goal plan.Goal, source string) {
-	rows := make([]reviewRow, 0, len(goal.Requirements))
-	for _, req := range goal.Requirements {
+// renderProposal shows a proposal on the Review page, followed by the
+// parents it suggests. Nothing is stored.
+func (s *Server) renderProposal(w http.ResponseWriter, r *http.Request, u store.User, p mapping.Proposal) {
+	fromLLM := p.Source == mapping.SourceLLM
+	page := reviewPage{
+		User:         u,
+		Kind:         p.Kind,
+		Label:        p.Label,
+		Source:       string(p.Source),
+		Discarded:    p.Discarded,
+		ShowContrast: fromLLM,
+	}
+	if p.FallbackReason != "" {
+		page.FallbackReason = p.FallbackReason.Message()
+	}
+	for _, id := range p.MatcherFound {
+		if sk, ok := s.graph.Lookup(id); ok {
+			page.KeywordsFound = append(page.KeywordsFound, sk.Name)
+		}
+	}
+
+	for _, req := range p.Requirements {
 		sk, ok := s.graph.Lookup(req.Skill)
 		if !ok {
 			continue // not a skill of the graph: never offered
 		}
-		rows = append(rows, reviewRow{Skill: sk, Level: req.Target, Included: true})
+		page.Rows = append(page.Rows, reviewRow{
+			Skill:      sk,
+			Level:      req.Target,
+			Included:   true,
+			AddedByLLM: fromLLM && !slices.Contains(p.MatcherFound, req.Skill),
+		})
 	}
-	for _, sug := range plan.SuggestParents(s.graph, u.Profile, goal.Requirements) {
+	for _, sug := range plan.SuggestParents(s.graph, u.Profile, p.Requirements) {
 		parent, _ := s.graph.Lookup(sug.Parent)
 		child, _ := s.graph.Lookup(sug.For)
-		rows = append(rows, reviewRow{Skill: parent, Level: profile.Basic, SuggestedFor: child.Name})
+		page.Rows = append(page.Rows, reviewRow{Skill: parent, Level: profile.Basic, SuggestedFor: child.Name})
 	}
-	s.renderReview(w, r, http.StatusOK, reviewPage{
-		User:   u,
-		Kind:   goal.Kind,
-		Label:  goal.Label,
-		Source: source,
-		Rows:   rows,
-	})
+	s.renderReview(w, r, http.StatusOK, page)
 }
 
 func (s *Server) renderReview(w http.ResponseWriter, r *http.Request, status int, page reviewPage) {
