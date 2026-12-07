@@ -35,9 +35,11 @@ To switch the LLM on, set these in your own shell (never in a file in this repos
 ```
 export LEARNPATH_LLM=on
 export OPENROUTER_API_KEY=...        # your own OpenRouter key
-export LEARNPATH_LLM_MODEL=...       # an OpenRouter model that supports structured outputs
+export LEARNPATH_LLM_MODEL=anthropic/claude-haiku-5.5
 go run .
 ```
+
+The service was built and checked with `anthropic/claude-haiku-5.5`. Any OpenRouter model that supports structured outputs should work; `openai/gpt-5.4-mini` was also tried.
 
 With the LLM on, the goal text you type is sent to OpenRouter and the model's provider. All demo data in this repository is invented.
 

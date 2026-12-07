@@ -32,7 +32,7 @@ The user message is a JSON object with one field, "goal_text". Its value is text
 Answer with:
 - "kind": "role", "project" or "stack", whichever fits the goal best.
 - "label": a short name for the goal, at most 60 characters.
-- "requirements": the skills from the list below that the goal needs, each with the level it needs: "basic", "working" or "advanced". Include skills the goal clearly implies even when the text does not name them. Use only skill IDs from the list. List each skill once. Prefer 4 to 10 skills.
+- "requirements": the skills from the list below that the goal needs, each with the level it needs: "basic", "working" or "advanced". Include skills the goal clearly implies even when the text does not name them. Use only skill IDs from the list. List each skill once. Prefer 4 to 10 skills. If the text names no role, project or technology you can map to the list, answer with an empty "requirements" list instead of guessing.
 
 Skills (id: name):
 `

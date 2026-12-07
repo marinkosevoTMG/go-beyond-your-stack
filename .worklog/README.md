@@ -38,7 +38,7 @@ The first command should list the commits for that decision. The second should s
 | Stack you built in | Go 1.27 |
 | Interface (API, CLI, UI, other) | UI, server-rendered HTML |
 | Coding agent(s) and model(s) | Claude Code with Claude Fable 5.2. The plan was reviewed once by a panel of four models (Grok, Claude Opus, Claude Fable, GPT) |
-| LLM used in the agent feature | Through OpenRouter; the model is picked by comparison (D6) |
+| LLM used in the agent feature | `anthropic/claude-haiku-5.5` through OpenRouter (D6) |
 | Extensions built, if any | None yet |
 
 ## Decisions
@@ -114,6 +114,7 @@ Each decision uses the same fields as D1.
 - **Choice:** the developer types a goal in free text; the LLM (through OpenRouter, a model with structured output) proposes skills and levels; code checks them against the graph, keeps the valid ones and says how many were dropped; the developer confirms before anything is saved. Without the LLM the same box uses a keyword matcher, next to a catalogue of goals. The profile is never sent to the model.
 - **Why:** free text is where a fixed list fails and a language model helps. Confirmation keeps the model from changing a path on its own and doubles as the add-and-remove step of the gap analysis.
 - **Agent's role:** the agent guessed the free-text idea and it matched mine. I chose OpenRouter and insisted on structured output. The panel proposed the keyword matcher on the same box and one member the confirm step; I accepted both.
+- **Model (day 4):** `anthropic/claude-haiku-5.5` and `openai/gpt-5.4-mini` were run on the same six goal texts, one of them a prompt injection. Both accepted the answer schema and answered in under 3 seconds. Haiku kept "advanced" for the skill a goal centres on and answered the injection with an empty list; GPT marked most named skills advanced and invented a goal. Haiku uses about twice the prompt tokens. The agent ran the comparison and recommended Haiku; I agreed. Both invented skills for a vague text, so the instruction now asks for an empty list in that case.
 - **Commits:** tagged `Decision: D6`
 - **Looking back:** to be written at the end.
 
