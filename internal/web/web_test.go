@@ -49,12 +49,23 @@ func newTestServer(t *testing.T, st Store, llm mapping.Mapper, logs io.Writer) *
 	if err != nil {
 		t.Fatalf("mapping.NewMatcher() error = %v", err)
 	}
+	// Every mode asks the same stand-in; the tests of the demo controls
+	// build their own switch.
+	mappers := make(map[mapping.Mode]mapping.Mapper)
+	for _, m := range mapping.Modes() {
+		mappers[m] = llm
+	}
+	sw, err := mapping.NewSwitch(mapping.ModeOff, mappers)
+	if err != nil {
+		t.Fatalf("mapping.NewSwitch() error = %v", err)
+	}
 	srv, err := New(Deps{
 		Graph:     graph,
 		Catalogue: cat,
 		Store:     st,
-		Mapper:    mapping.NewChain(llm, matcher),
-		LLMStatus: func() string { return "off" },
+		Mapper:    mapping.NewChain(sw, matcher),
+		LLM:       sw,
+		LLMStatus: func(m mapping.Mode) string { return m.Label() },
 		Log:       slog.New(slog.NewTextHandler(logs, nil)),
 	})
 	if err != nil {

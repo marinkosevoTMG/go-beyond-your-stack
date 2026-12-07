@@ -3,18 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}} · Learning paths</title>
+<title>{{.Page.Title}} · Learning paths</title>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+{{with demoControls}}
+<aside id="demo-controls" aria-label="Demo controls">
+<form method="post" action="/demo/llm-mode">
+<input type="hidden" name="back" value="{{$.Path}}">
+<strong>Demo controls</strong>
+<span id="llm-status">LLM: {{.Status}}</span>
+<label for="llm-mode">Switch to</label>
+<select id="llm-mode" name="mode">
+{{$mode := .Mode}}{{range .Modes}}<option value="{{.}}"{{if eq . $mode}} selected{{end}}>{{.Label}}</option>
+{{end}}</select>
+<button>Switch</button>
+<small>Open to every visitor of this demo; resets when the service restarts. The fail modes send the real LLM call to a built-in endpoint that misbehaves.</small>
+</form>
+</aside>
+{{end}}
 <header>
 <a href="/">Learning paths</a>
-{{block "nav" .}}{{end}}
-<p id="llm-status"><small>LLM: {{llmStatus}}</small></p>
+{{block "nav" .Page}}{{end}}
 </header>
 <main>
-<h1>{{.Title}}</h1>
-{{block "content" .}}{{end}}
+<h1>{{.Page.Title}}</h1>
+{{block "content" .Page}}{{end}}
 </main>
 </body>
 </html>

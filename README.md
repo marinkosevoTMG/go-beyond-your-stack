@@ -41,6 +41,20 @@ go run .
 
 With the LLM on, the goal text you type is sent to OpenRouter and the model's provider. All demo data in this repository is invented.
 
+### Seeing a failure without a key
+
+Every page has a **demo controls** strip at the top. It shows the LLM's state and switches it while the service runs:
+
+| Mode | What a goal submission does |
+|---|---|
+| Off | Uses the keyword matcher |
+| On | Asks the model through OpenRouter (needs the key and the model) |
+| Fail: error status | Sends the real LLM call to a built-in endpoint that answers with an error |
+| Fail: no answer in time | Sends it to a built-in endpoint that never answers, until the timeout |
+| Fail: unreadable answer | Sends it to a built-in endpoint that answers with text instead of a proposal |
+
+The three fail modes run the same client code as the real call; only the address differs, and nothing leaves your machine. In each case the Review page shows the keyword matcher's proposal and the reason. The strip is open to every visitor, because this is a demo without sign-in, and it resets when the service restarts.
+
 ### Settings
 
 All settings come from the environment and have defaults.
@@ -49,10 +63,10 @@ All settings come from the environment and have defaults.
 |---|---|---|
 | `LEARNPATH_ADDR` | `localhost:8080` | Where the user interface is served |
 | `LEARNPATH_DATA` | `learnpath-data.json` | The file that stores users. It is created on first start with the demo users; delete it to start again |
-| `LEARNPATH_LLM` | `off` | `on` to ask the LLM for goal proposals |
+| `LEARNPATH_LLM` | `off` | The mode the service starts in: `off`, `on`, `fail-status`, `fail-timeout` or `fail-garbage` |
 | `OPENROUTER_API_KEY` | none | The key for the LLM call. Without it the LLM stays unused and the page says so |
 | `LEARNPATH_LLM_MODEL` | none | The OpenRouter model name. Required when the LLM is on |
-| `LEARNPATH_LLM_TIMEOUT` | `15s` | The longest one LLM call may take before the keyword matcher takes over |
+| `LEARNPATH_LLM_TIMEOUT` | `10s` | The longest one LLM call may take before the keyword matcher takes over |
 | `LEARNPATH_LLM_URL` | OpenRouter's chat completions endpoint | Another OpenAI-compatible endpoint |
 
 ### Tests

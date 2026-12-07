@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/catalogue"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/mapping"
@@ -62,10 +63,26 @@ type Deps struct {
 	Catalogue *catalogue.Catalogue
 	Store     Store
 	Mapper    GoalMapper
-	// LLMStatus describes the state of the LLM for the line shown on
-	// every page, for example "off".
-	LLMStatus func() string
+	// LLM switches what stands in the LLM's place while the service runs.
+	LLM LLMSwitch
+	// LLMStatus describes the state of the LLM in the given mode for the
+	// line shown on every page, for example "on, model x".
+	LLMStatus func(mapping.Mode) string
 	Log       *slog.Logger
+}
+
+// LLMSwitch is what the demo controls need: to read and to change what
+// stands in the LLM's place.
+type LLMSwitch interface {
+	Mode() mapping.Mode
+	SetMode(mapping.Mode) error
+}
+
+// demoControls is the data of the strip shown on every page.
+type demoControls struct {
+	Mode   mapping.Mode
+	Status string
+	Modes  []mapping.Mode
 }
 
 // Server holds what the handlers need. Build one with New.
@@ -74,6 +91,7 @@ type Server struct {
 	catalogue *catalogue.Catalogue
 	store     Store
 	mapper    GoalMapper
+	llm       LLMSwitch
 	log       *slog.Logger
 	pages     map[string]*template.Template
 	static    http.Handler
@@ -81,7 +99,14 @@ type Server struct {
 
 // New parses the templates and returns a Server ready to serve.
 func New(d Deps) (*Server, error) {
-	funcs := template.FuncMap{"llmStatus": d.LLMStatus}
+	funcs := template.FuncMap{
+		// demoControls is a function, not page data, because the strip
+		// is on every page and always shows the mode of this moment.
+		"demoControls": func() demoControls {
+			mode := d.LLM.Mode()
+			return demoControls{Mode: mode, Status: d.LLMStatus(mode), Modes: mapping.Modes()}
+		},
+	}
 	pages := make(map[string]*template.Template, len(pageNames))
 	for _, name := range pageNames {
 		t, err := template.New(name).Funcs(templateFuncs).Funcs(funcs).
@@ -102,6 +127,7 @@ func New(d Deps) (*Server, error) {
 		catalogue: d.Catalogue,
 		store:     d.Store,
 		mapper:    d.Mapper,
+		llm:       d.LLM,
 		log:       d.Log,
 		pages:     pages,
 		static:    http.StripPrefix("/static/", http.FileServerFS(static)),
@@ -126,6 +152,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /users/{user}/path", s.handlePath)
 	mux.HandleFunc("POST /users/{user}/path/steps/{skill}/done", s.handleStepDone)
 	mux.HandleFunc("POST /users/{user}/path/change/dismiss", s.handleDismissChange)
+	mux.HandleFunc("POST /demo/llm-mode", s.handleSetLLMMode)
 	mux.Handle("GET /static/", s.static)
 	return mux
 }
@@ -162,16 +189,52 @@ func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) 
 	})
 }
 
+// handleSetLLMMode is the demo control: it changes what stands in the
+// LLM's place for every goal submitted afterwards. There is no sign-in,
+// so it is open to every visitor, and the strip on the page says so.
+func (s *Server) handleSetLLMMode(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+	mode, err := mapping.ParseMode(r.PostFormValue("mode"))
+	if err == nil {
+		err = s.llm.SetMode(mode)
+	}
+	if err != nil {
+		s.render(w, r, http.StatusUnprocessableEntity, "error", errorPage{
+			Title:   "Unknown LLM mode",
+			Message: "Choose a mode from the list in the demo controls.",
+		})
+		return
+	}
+	s.log.InfoContext(r.Context(), "llm mode changed", "mode", string(mode))
+	http.Redirect(w, r, localPath(r.PostFormValue("back")), http.StatusSeeOther)
+}
+
+// localPath returns path if it is a path on this site, and "/" otherwise,
+// so that a form cannot send the browser somewhere else.
+func localPath(path string) string {
+	if !strings.HasPrefix(path, "/") || strings.HasPrefix(path, "//") || strings.Contains(path, "\\") {
+		return "/"
+	}
+	return path
+}
+
 // notFound shows the error page with a 404 status.
 func (s *Server) notFound(w http.ResponseWriter, r *http.Request, message string) {
 	s.render(w, r, http.StatusNotFound, "error", errorPage{Title: "Not found", Message: message})
+}
+
+// view is what every template gets: the page's own data and the path of
+// the request, which the demo controls return to.
+type view struct {
+	Page any
+	Path string
 }
 
 // render executes a page into a buffer first, so that a template failure
 // never sends half a page.
 func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, page string, data any) {
 	var buf bytes.Buffer
-	if err := s.pages[page].ExecuteTemplate(&buf, "base", data); err != nil {
+	if err := s.pages[page].ExecuteTemplate(&buf, "base", view{Page: data, Path: r.URL.Path}); err != nil {
 		s.log.ErrorContext(r.Context(), "rendering page", "page", page, "err", err)
 		http.Error(w, "Something went wrong.", http.StatusInternalServerError)
 		return

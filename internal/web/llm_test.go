@@ -181,7 +181,7 @@ func TestInstructionsInTheGoalTextChangeNothingButTheProposal(t *testing.T) {
 func TestLLMStatusIsShownOnEveryPage(t *testing.T) {
 	h := newTestHandler(t, filepath.Join(t.TempDir(), "data.json"))
 	for _, target := range []string{"/", "/users/new-user/profile", "/users/new-user/goal", "/users/new-user/gap", "/users/new-user/path", "/users/nobody/profile"} {
-		if body := get(t, h, target).Body.String(); !strings.Contains(section(body, "llm-status"), "LLM: off") {
+		if body := get(t, h, target).Body.String(); !strings.Contains(section(body, "demo-controls"), "LLM: Off") {
 			t.Errorf("GET %s does not show the LLM status", target)
 		}
 	}

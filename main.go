@@ -18,6 +18,7 @@ import (
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/catalogue"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/mapping"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/standin"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/store"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/web"
 )
@@ -52,8 +53,8 @@ type config struct {
 	addr     string
 	dataFile string
 
-	llmOn       bool
-	llmKey      string // a secret: never logged, never stored
+	llmMode     mapping.Mode // the mode the service starts in
+	llmKey      string       // a secret: never logged, never stored
 	llmModel    string
 	llmEndpoint string
 	llmTimeout  time.Duration
@@ -67,7 +68,8 @@ func configFromEnv(getenv func(string) string) (config, error) {
 		addr:        "localhost:8080",
 		dataFile:    "learnpath-data.json",
 		llmEndpoint: "https://openrouter.ai/api/v1/chat/completions",
-		llmTimeout:  15 * time.Second,
+		llmMode:     mapping.ModeOff,
+		llmTimeout:  10 * time.Second,
 		llmKey:      getenv("OPENROUTER_API_KEY"),
 		llmModel:    getenv("LEARNPATH_LLM_MODEL"),
 	}
@@ -80,12 +82,12 @@ func configFromEnv(getenv func(string) string) (config, error) {
 	if v := getenv("LEARNPATH_LLM_URL"); v != "" {
 		cfg.llmEndpoint = v
 	}
-	switch v := getenv("LEARNPATH_LLM"); v {
-	case "", "off":
-	case "on":
-		cfg.llmOn = true
-	default:
-		return config{}, fmt.Errorf("LEARNPATH_LLM must be on or off, got %q", v)
+	if v := getenv("LEARNPATH_LLM"); v != "" {
+		mode, err := mapping.ParseMode(v)
+		if err != nil {
+			return config{}, fmt.Errorf("LEARNPATH_LLM must be one of %v, got %q", mapping.Modes(), v)
+		}
+		cfg.llmMode = mode
 	}
 	if v := getenv("LEARNPATH_LLM_TIMEOUT"); v != "" {
 		d, err := time.ParseDuration(v)
@@ -98,21 +100,25 @@ func configFromEnv(getenv func(string) string) (config, error) {
 }
 
 func run(ctx context.Context, cfg config, log *slog.Logger) error {
-	h, err := newHandler(ctx, cfg, log)
-	if err != nil {
-		return err
-	}
+	// Listen first: the fail modes call back into this very address.
 	ln, err := net.Listen("tcp", cfg.addr)
 	if err != nil {
 		return fmt.Errorf("listening on %s: %w", cfg.addr, err)
 	}
-	log.Info("serving", "url", "http://"+ln.Addr().String(), "data_file", cfg.dataFile)
+	baseURL := "http://" + ln.Addr().String()
+	h, err := newHandler(ctx, cfg, baseURL, log)
+	if err != nil {
+		ln.Close()
+		return err
+	}
+	log.Info("serving", "url", baseURL, "data_file", cfg.dataFile)
 	return serve(ctx, ln, h, log)
 }
 
 // newHandler checks the skill graph, opens the store and wires them to
-// the user interface.
-func newHandler(ctx context.Context, cfg config, log *slog.Logger) (http.Handler, error) {
+// the user interface. baseURL is where the service itself can be reached;
+// the fail modes send the LLM call to the stand-in endpoint there.
+func newHandler(ctx context.Context, cfg config, baseURL string, log *slog.Logger) (http.Handler, error) {
 	graph, err := skill.Parse(bytes.NewReader(skillsJSON))
 	if err != nil {
 		return nil, fmt.Errorf("loading skill graph: %w", err)
@@ -129,11 +135,21 @@ func newHandler(ctx context.Context, cfg config, log *slog.Logger) (http.Handler
 		return nil, fmt.Errorf("building keyword matcher: %w", err)
 	}
 
-	llm, status, err := newLLM(cfg, graph, log)
+	llm, onStatus, err := newLLM(cfg, graph, log)
 	if err != nil {
 		return nil, err
 	}
-	log.Info("llm", "status", status)
+	sw, err := newSwitch(cfg, llm, baseURL, graph, log)
+	if err != nil {
+		return nil, err
+	}
+	status := func(m mapping.Mode) string {
+		if m == mapping.ModeOn {
+			return onStatus
+		}
+		return m.Label()
+	}
+	log.Info("llm", "mode", string(cfg.llmMode), "status", status(cfg.llmMode))
 
 	st, err := store.Open(ctx, cfg.dataFile)
 	if err != nil {
@@ -143,23 +159,58 @@ func newHandler(ctx context.Context, cfg config, log *slog.Logger) (http.Handler
 		Graph:     graph,
 		Catalogue: cat,
 		Store:     st,
-		Mapper:    mapping.NewChain(llm, matcher),
-		LLMStatus: func() string { return status },
+		Mapper:    mapping.NewChain(sw, matcher),
+		LLM:       sw,
+		LLMStatus: status,
 		Log:       log,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("building user interface: %w", err)
 	}
-	return srv.Handler(), nil
+
+	mux := http.NewServeMux()
+	mux.Handle("/demo/llm/", standin.Handler())
+	mux.Handle("/", srv.Handler())
+	return mux, nil
 }
 
-// newLLM returns the mapper that stands for the LLM, and a description
-// of its state for the pages and the log. A missing key or model is not
-// an error: the service runs on the keyword matcher and says why.
+// newSwitch gives every LLM mode its mapper. The fail modes use the real
+// LLM client, pointed at the stand-in endpoint of this service.
+func newSwitch(cfg config, llm mapping.Mapper, baseURL string, graph *skill.Graph, log *slog.Logger) (*mapping.Switch, error) {
+	mappers := map[mapping.Mode]mapping.Mapper{
+		mapping.ModeOff: mapping.Disabled(mapping.FailureOff),
+		mapping.ModeOn:  llm,
+	}
+	failing := map[mapping.Mode]string{
+		mapping.ModeFailStatus:  standin.PathStatus,
+		mapping.ModeFailTimeout: standin.PathTimeout,
+		mapping.ModeFailGarbage: standin.PathGarbage,
+	}
+	for mode, path := range failing {
+		m, err := mapping.NewLLM(mapping.LLMConfig{
+			Endpoint: baseURL + path,
+			APIKey:   "stand-in", // not a secret: the stand-in ignores it
+			Model:    "stand-in",
+			Timeout:  cfg.llmTimeout,
+		}, graph, log)
+		if err != nil {
+			return nil, fmt.Errorf("setting up LLM mode %s: %w", mode, err)
+		}
+		mappers[mode] = m
+	}
+	sw, err := mapping.NewSwitch(cfg.llmMode, mappers)
+	if err != nil {
+		return nil, fmt.Errorf("setting up the LLM modes: %w", err)
+	}
+	return sw, nil
+}
+
+// newLLM returns the mapper for mode "on", and a description of its
+// state for the pages and the log. A missing key or model is not an
+// error: the service runs on the keyword matcher and says why.
 func newLLM(cfg config, graph *skill.Graph, log *slog.Logger) (mapping.Mapper, string, error) {
-	reason := mapping.FailureOff
+	var reason mapping.Failure
 	switch {
-	case !cfg.llmOn:
 	case cfg.llmKey == "":
 		reason = mapping.FailureNoKey
 	case cfg.llmModel == "":
@@ -175,9 +226,6 @@ func newLLM(cfg config, graph *skill.Graph, log *slog.Logger) (mapping.Mapper, s
 			return nil, "", fmt.Errorf("setting up the LLM: %w", err)
 		}
 		return llm, "on, model " + cfg.llmModel, nil
-	}
-	if reason == mapping.FailureOff {
-		return mapping.Disabled(reason), "off", nil
 	}
 	return mapping.Disabled(reason), "not available: " + reason.Message(), nil
 }
