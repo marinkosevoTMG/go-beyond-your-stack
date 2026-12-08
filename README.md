@@ -8,7 +8,7 @@ The challenge brief is in [`CHALLENGE.md`](CHALLENGE.md), the skill graph in [`s
 
 ## Run it locally
 
-You need Go 1.27 or newer. No API key and no other setup is needed.
+You need Go 1.27.4 or newer. No API key and no other setup is needed.
 
 ```
 go run .

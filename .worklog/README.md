@@ -39,7 +39,7 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) | UI, server-rendered HTML |
 | Coding agent(s) and model(s) | Claude Code with Claude Fable 5.2. The plan was reviewed once by a panel of four models (Grok, Claude Opus, Claude Fable, GPT). The look was drafted in Claude Design from a prompt the agent wrote (I chose blue and yellow); the agent adapted it to the templates |
 | LLM used in the agent feature | `anthropic/claude-haiku-5.5` through OpenRouter (D6) |
-| Extensions built, if any | None yet |
+| Extensions built, if any | None |
 
 ## Decisions
 
@@ -55,7 +55,7 @@ Each decision uses the same fields as D1.
 - **Why:** one canonical style enforced by `gofmt` and `go vet`, so "idiomatic" can be checked by tools rather than by my untrained eye; the standard library covers HTTP and JSON; explicit errors and `context` timeouts fit the "LLM call fails" case; one binary makes the local run simple. Trade-off: no sealed types, so exhaustive handling of step states needs a linter or tests instead of the compiler.
 - **Agent's role:** I asked the agent to review the kit and recommend a stack. It recommended Go. Before accepting, I asked whether the scoring favours any of the three; it found nothing in the kit that does, and I chose Go. The agent installed the toolchain and set up the repository and hooks.
 - **Commits:** the first commit, tagged `Decision: D1`
-- **Looking back:** to be written at the end.
+- **Looking back:** Go held up. `gofmt`, `go vet` and the race detector did the checking I could not do by eye, and the service has no dependencies. I leaned on the agent to explain each idiom as it appeared, and on an independent review at the end to judge how idiomatic the result is; it found no real bug and five small points, four of which were fixed.
 
 ### D2. A server-rendered UI
 
@@ -67,7 +67,7 @@ Each decision uses the same fields as D1.
 - **Why:** a page per capability is the easiest thing to judge in a video, and keeping every capability in Go respects the stack rule. Styling comes last and changes only templates and one stylesheet.
 - **Agent's role:** I said I wanted a UI before the agent asked. The agent proposed the standard-library approach; I accepted it.
 - **Commits:** tagged `Decision: D2`
-- **Looking back:** to be written at the end.
+- **Looking back:** Right for the video: one page per capability. Keeping the pages plain made the design pass on day 5 cheap; only templates and one stylesheet changed, and three test assertions followed the new markup.
 
 ### D3. Data model: four levels, one goal shape, "done" worked out from the profile
 
@@ -79,7 +79,7 @@ Each decision uses the same fields as D1.
 - **Why:** one goal shape means the gap and path code never cares where a goal came from. With no stored flag, a rebuilt path gets finished steps right by itself and a raised target reopens the step.
 - **Agent's role:** the panel said this was the weak point of my plan and proposed the single goal shape and the derived "done". The agent suggested four levels and put each point to me; I agreed to each.
 - **Commits:** tagged `Decision: D3`
-- **Looking back:** to be written at the end.
+- **Looking back:** Working out "done" from the profile paid off when the change view was built: there was no stored state to keep in step. One rule had to be tightened while building it: a step counts as reopened only when it was done and the target rose above the held level.
 
 ### D4. One JSON file as storage
 
@@ -91,7 +91,7 @@ Each decision uses the same fields as D1.
 - **Why:** I asked whether SQLite would score more. It would not: storage is not scored, and it would add a driver dependency and more code for a Go beginner to get wrong. The file needs only the standard library, and the interfaces leave the door open for a database.
 - **Agent's role:** the panel and the agent both recommended the file. I questioned it, then agreed.
 - **Commits:** tagged `Decision: D4`
-- **Looking back:** to be written at the end.
+- **Looking back:** Enough for this size. The gap was in testing, not design: a test of the store under concurrent use was added only on day 5, after a review pointed out it was missing.
 
 ### D5. Path rules: fixed order, parents suggested, no estimates
 
@@ -103,7 +103,7 @@ Each decision uses the same fields as D1.
 - **Why:** nothing in the data backs an estimate or a claim that one skill transfers to another, and an LLM invents links that code cannot check. A fixed order keeps the path stable and testable.
 - **Agent's role:** the agent first suggested effort estimates; the panel argued against them and the agent reversed its advice. I asked about links and citations and accepted the reasons against. I chose "suggest, don't force" for parents.
 - **Commits:** tagged `Decision: D5`
-- **Looking back:** to be written at the end.
+- **Looking back:** Kept as decided. The cost is a plain path: a step has no learning material, which is the first thing I would add, from a source that code can check.
 
 ### D6. Agent feature: the LLM proposes, the developer confirms, code decides
 
@@ -116,7 +116,7 @@ Each decision uses the same fields as D1.
 - **Agent's role:** the agent guessed the free-text idea and it matched mine. I chose OpenRouter and insisted on structured output. The panel proposed the keyword matcher on the same box and one member the confirm step; I accepted both.
 - **Model (day 4):** `anthropic/claude-haiku-5.5` and `openai/gpt-5.4-mini` were run on the same six goal texts, one of them a prompt injection. Both accepted the answer schema and answered in under 3 seconds. Haiku kept "advanced" for the skill a goal centres on and answered the injection with an empty list; GPT marked most named skills advanced and invented a goal. Haiku uses about twice the prompt tokens. The agent ran the comparison and recommended Haiku; I agreed. Both invented skills for a vague text, so the instruction now asks for an empty list in that case.
 - **Commits:** tagged `Decision: D6`
-- **Looking back:** to be written at the end.
+- **Looking back:** The plan slipped: nothing was built on days 2 and 3, so the planned extension (a profile from pasted text) was dropped. The strict schema listing all 100 skill IDs was a risk until day 4, when both models accepted it. A text with no skill in it made both models invent some; one sentence in the instruction fixed that.
 
 ### D7. Failure made visible and real
 
@@ -128,8 +128,12 @@ Each decision uses the same fields as D1.
 - **Why:** a skipped call could look faked. Running the real client against something that really misbehaves shows the actual handling, on screen and in tests.
 - **Agent's role:** assuming both was my decision. The panel proposed the on-screen source label and the switch; the agent proposed the misbehaving endpoint and the run-time control, and I agreed.
 - **Commits:** tagged `Decision: D7`
-- **Looking back:** to be written at the end.
+- **Looking back:** The organisers later confirmed that failure handling is judged from both the video and the code. The control earned its place twice: scripting the recording found a bug in it (it returned to a form's address), and a review on day 5 found three unclear reasons (a rejected key, an empty answer, a failure when the matcher also finds nothing). All four are fixed with tests.
 
 ## Anything else
 
-Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+- **When the log was written.** D2 to D7 were all settled on day 1, in a planning session before any code, and logged then. Later choices were added to the entry they belong to (the model under D6) or to the table above (the look).
+- **How I worked with the agent.** Plan first: a written spec, then 14 small tickets under `.scratch/`, built one at a time with tests, one commit per ticket. On day 1 I used a private plugin of my own for brainstorming and for the four-model review of the plan; I stopped using it after that and none of its code is in this repository. On day 5 four independent agent reviews (rules, Go idiom, failure handling, the video) ran before submission.
+- **The video** was recorded by a script the agent wrote, which drives a browser through the running service with the real LLM call. The captions, the pointer and the click marks are drawn by that script, not by the service.
+- **Known limits.** No sign-in: three demo users. Completion is self-assessed. The keyword matcher knows names and a short list of aliases, so it can match an ordinary word ("express", "spring") and misses role names such as "data engineer".
+- **Next.** Learning material per step, a profile from pasted text, and sign-in.

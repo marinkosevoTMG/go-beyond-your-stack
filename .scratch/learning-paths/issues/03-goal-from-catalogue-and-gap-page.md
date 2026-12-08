@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** claimed
+**Status:** resolved
 
 Spec: `../spec.md`
 
@@ -16,4 +16,4 @@ Spec: `../spec.md`
 - [x] After confirming, the Gap page shows each requirement with held level and target level, split into missing and met
 - [x] Confirming a new goal replaces the old one
 - [x] Table-driven tests cover the gap for held levels below, at and above target and for skills not held
-- [ ] The developer has reviewed the catalogue's skill lists and levels
+- [x] The developer has reviewed the catalogue's skill lists and levels
