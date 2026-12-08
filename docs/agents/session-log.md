@@ -2116,3 +2116,142 @@ The revised take is recorded at 2 minutes 30 seconds, with the real LLM call suc
 - `Read`: <scratch>/vframes/f140.png
 - `Bash`: Save the final video, export the redacted session log into the repository and scan it for leftovers and secrets
 - `Bash`: Check how far the exported log reaches and what was redacted
+- `Bash`: Keep headings inside messages from colliding with the log's own headings, regenerate, and check what the README says about agent files
+- `Bash`: Document the agent files in the README, update the submission ticket, commit with the session log, scan the history and push
+
+## Agent (2026-12-08 12:29 UTC)
+
+Everything I can do is done and pushed. The repository is still private; what remains is yours.
+
+#### The final video
+**File:** `<scratch>/learning-paths-demo.webm` (2 minutes 30 seconds)
+
+```
+cp <scratch>/learning-paths-demo.webm ~/learning-paths-demo.webm
+```
+
+The service log from this take shows the real Haiku call succeeding in 2.1 seconds, then error status, timeout and unreadable answer. I checked four frames; the captions now match the page they sit on.
+
+Changes from the take you saw, all from the video review:
+- **Captions switch with the page** instead of trailing it.
+- **Removing a skill from the goal is shown**, then adding one. The brief says "added or removed".
+- **The first failure scrolls to the matcher's skill list and confirms it**, so the app visibly stays usable.
+- **The goal sentence is no longer the placeholder text**, and it is typed once and pasted afterwards.
+- **Two captions that claimed things not on screen** were reworded.
+
+#### What the four reviews came to
+- **Rules:** no secrets in the history, no personal details in anything committed, linear history. The open items were all submission work, now done.
+- **Go idiom:** no real bug; five small points, four fixed.
+- **Failure handling:** nothing crashed in 25 odd-response experiments. Three unclear reasons fixed, including the rejected-key message.
+- **Video:** nothing blocking; the points above are fixed in the new take.
+
+#### State of the repository
+- 25 commits pushed; the full-history secret scan is clean.
+- `go vet` is clean and `go test -race ./...` passes in all nine packages.
+- The work log is complete at 139 lines.
+- `docs/agents/session-log.md` is a 147 KB readable copy of the session, and the README has a section pointing to all the agent files.
+
+#### What you need to do, in order
+1. **Watch the video** from start to finish.
+2. **Read `.worklog/README.md`**, mainly the "Looking back" lines and the closing notes. They are in your voice, and they mention the private plugin and the two days with no work.
+3. **Skim `docs/agents/session-log.md`.** It holds everything you typed in this session. Paths, emails and IDs are replaced, and I found no personal names in the pasted Slack reports, but you should be comfortable with it being public.
+4. **Upload the video** to YouTube, Vimeo or Loom.
+5. **Make the repository public** on GitHub (Settings → General → Change visibility).
+6. **Submit** in the Proxify Hackathons app before Wednesday 09:00 CET: the repo link, the video link, and Go as the stack.
+
+#### Things to know
+- **The session log stops at this point.** If we change anything after this message, tell me and I'll regenerate it.
+- **Your git name and email are in every commit** and become public with the repo. That is inherent to git; I can't change it without rewriting history, which the rules forbid.
+- **Ticket 13 is marked "claimed", not resolved.** Its last three boxes are the steps above.
+
+## Context summary (2026-12-08 13:24 UTC)
+
+_The session ran out of context; the tool wrote this summary of the earlier part._
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+<system-reminder>
+<tools-used-before-summary>Agent, AskUserQuestion, Bash, Read, ReadMcpResourceTool, Skill, SubagentHandback, ToolSearch, WebFetch, Write</tools-used-before-summary>
+</system-reminder>
+Summary:
+1. Primary Request and Intent:
+   The user (a developer new to Go) is finishing a solo hackathon entry ("Go beyond your stack", Proxify): a learning-paths service in Go in `~/development/go-beyond-your-stack`. Deadline **Wed 9 Dec 2026, 09:00 CET**; today is **Tue 8 Dec**. Scoring: five core capabilities shown in a ≤3-minute screen-recording video (skill profile, gap analysis, learning path, progress check, agent feature); how idiomatic the Go is; how the agent feature holds up when an LLM call fails (judged from video and code); organisers also score "how you worked with the agent". Submission (from `CHALLENGE.md`): link to own public repository, stack entered in the submission form, demo video link (YouTube/Vimeo/Loom, up to 3 minutes, screen recording only), agent files plus session logs with paths, emails and account IDs removed, submitted through the challenge page in the Proxify Hackathons app.
+   Requests in this part of the session, in order: use the key in `.env` for the model comparison → agreed with Haiku and the "empty list for vague text" instruction → design with yellow and blue, asked for a design prompt → "i pasted learning.html in root, so use that please" → "can you make screen recording of everything needed, how do they want it submitted?" → "yes i want you to run it and record it, you have permissions" → slow down, include a mouse pointer, make button hover clear → "can you run subagetns to review rules and scoring and our solution and video, so we check if all is ready" → "yes it is mine, delete learning.html, catalogue is ok, so you can do it all".
+
+2. Key Technical Concepts:
+   - Go 1.27.4, standard library only: `net/http` ServeMux patterns, `html/template` with embed, `log/slog`, `httptest`, `signal.NotifyContext`, `sync.RWMutex`, `context.WithTimeout`, `select`, `wg.Go`, typed errors with `errors.As`.
+   - OpenRouter chat completions with strict `json_schema` (100 skill IDs as enum accepted by both models tried), `provider.require_parameters: true`. Chosen model `anthropic/claude-haiku-5.5` (compared with `openai/gpt-5.4-mini`).
+   - Failure categories in `internal/mapping/failure.go`: off, no-key, no-model, timeout, transport, error-status, **key-rejected (FailureAuth, 401/403)**, rate-limit, error-body, unparsable, schema, nothing-valid, **no-suggestions (FailureNoSuggestions)**. `FailureError{Reason, Err, Status}`.
+   - Work-log rules: decisions D1–D7 in `.worklog/README.md` (now 139 lines), commits carry `Decision: D<n>`; commit messages end with `Ticket: NN`, `Decision:` lines, then `Co-Authored-By: Claude Fable 5.2 <<email>>` and `Claude-Session: <session-url>`. Pre-commit runs gofmt, go vet, gitleaks.
+   - Video recording by script: Playwright (`~/.npm/_npx/e41f203b7505f1fb/node_modules/playwright-core`, v1.63.0, chromium rev 1243) headless with `recordVideo`; captions, pointer and click rings injected by the script; frames extracted with `~/.cache/ms-playwright/ffmpeg-1011/ffmpeg*` (`-ss T -i V -frames:v 1 -c:v png -f image2`).
+   - Design: deep blue `#1E3A8A`, yellow `#FFE08A` only behind dark text, system fonts, no JavaScript.
+
+3. Files and Code Sections:
+   - `.env` (repo root, git-ignored by `.gitignore` line 2): holds `OPEN_ROUTER_KEY` (the service reads `OPENROUTER_API_KEY`; I advised renaming). Never print it. The service is started with it via: `( set -a; . ./.env; set +a; export OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-$OPEN_ROUTER_KEY}"; LEARNPATH_LLM=on LEARNPATH_LLM_MODEL=anthropic/claude-haiku-5.5 LEARNPATH_LLM_TIMEOUT=4s LEARNPATH_ADDR=localhost:8097 LEARNPATH_DATA=$S/video-run.json $S/learnpath >$S/video-run.log 2>&1 & )`.
+   - `internal/mapping/llm.go`: instruction gained "If the text names no role, project or technology you can map to the list, answer with an empty "requirements" list instead of guessing."; non-200 handling: 401/403 → `FailureAuth`, 429 → `FailureRateLimit`, else `FailureStatus`, each as `&FailureError{Reason, Status: resp.StatusCode}`; `validate` returns `FailureNoSuggestions` when nothing proposed and nothing discarded, `FailureNothingValid` when all discarded; log line built from an `attrs` slice, `http_status` added only when `failure.Status != 0`; `Map` doc comment corrected.
+   - `internal/mapping/failure.go`: new categories and messages ("the LLM service rejected the API key", "the LLM found nothing in your text that maps to the skill graph"); `Status int` field.
+   - `internal/mapping/matcher.go`: `REST` alias now `exact: true`; `wholeWord(s string, start, end int) (int, bool)`.
+   - `internal/web/web.go`: template func `inSection(path, section)`; `pagePath(r *http.Request) string` (GET → request path; otherwise `/users/{user}/{section}` or `/`), used in `render` for `view.Path`; `localPath` also rejects when `url.Parse` errors or yields Host/Scheme.
+   - `internal/web/goal.go`: when the proposal is empty and `FallbackReason` is set and not `FailureOff`, notice is "The LLM gave no proposal: <reason>. The keyword matcher found no skills in your text either. Name the technologies you mean, or pick a goal from the catalogue below."
+   - `internal/web/templates/`: `base.html` (dark demo strip with one `<button name="mode" value="…" aria-pressed="…">` per mode, hidden `back`, header with brand SVG, `{{block "who" .}}`, `{{block "nav" .}}`, `usernav` with `aria-current`, `userwho`); `users.html` (cards, link "Use this user" with `aria-label="Use {{.Label}}"`); `profile/goal/review/gap/path.html` restructured with classes (`card`, `table`, `flush`, `pad`, `fields`, `pill`, `tag`, `so …
+
+## Developer (2026-12-08 13:24 UTC)
+
+where is video
+
+**Tool calls**
+
+- `Bash`: Check the video exists and copy it to the home folder
+
+## Agent (2026-12-08 13:24 UTC)
+
+The video is here; I just copied it to your home folder so it survives a cleanup of the temp folder:
+
+`~/learning-paths-demo.webm` (11.9 MB, 2 minutes 30 seconds, 1280×720)
+
+The original is still at `<scratch>/learning-paths-demo.webm`.
+
+You're on WSL, so to open it from Windows:
+
+- **In Explorer:** paste `\\wsl$` into the address bar, pick your distribution, then go to `home\<redacted>\learning-paths-demo.webm`.
+- **Or copy it to your Windows Downloads folder** (assuming `<redacted>` is your Windows account, which is the only real user folder I see):
+  ```
+  ! cp ~/learning-paths-demo.webm /mnt/c/Users/<redacted>/Downloads/
+  ```
+
+It plays in any browser (drag it into Chrome or Edge). YouTube and Vimeo accept `.webm` directly. Loom's upload may not accept it, so one of the other two is the safer choice.
+
+## Developer (2026-12-08 15:00 UTC)
+
+yes ok. are we ready for submission
+
+**Tool calls**
+
+- `Bash`: Check repo sync, tests, secret scan, visibility and open ticket boxes
+
+## Agent (2026-12-08 15:00 UTC)
+
+The code side is ready; three steps are left, and all three are yours.
+
+I just re-checked:
+
+- **Repository:** `main` is in sync with GitHub at `40dbfbb`, with nothing uncommitted.
+- **Checks:** `go vet` is clean and `go test -race ./...` passes in all nine packages.
+- **Secrets:** the full-history scan finds no leaks.
+- **Work log:** 139 lines, under the 200 limit.
+- **Video:** 2:30, under the 3-minute limit.
+- **`learning.html`:** deleted.
+
+What is still open:
+
+1. **The repository is still private.** The brief asks for a public repository, so the submission is not valid until you switch it (GitHub → Settings → General → Change visibility). Before you do, skim `docs/agents/session-log.md` and the "Looking back" lines in `.worklog/README.md`, because both become public.
+2. **The video is not uploaded yet.** Watch it once, then upload `~/learning-paths-demo.webm` to YouTube or Vimeo. Set it to unlisted or public, not private, or the judges can't open it.
+3. **Submit in the Proxify Hackathons app** before Wednesday 9 December, 09:00 CET: the repository link, the video link, and Go as the stack.
+
+The session log in the repository stops at the point where I wrote it, so it lacks today's last few messages (the video location and this check). Say so if you want it regenerated and pushed before you go public.
+
+Ticket 13 stays "claimed" until you confirm the three steps; then I can tick its boxes and push that as the last commit.
+
+## Developer (2026-12-08 15:03 UTC)
+
+ok cheange it to public and push all
