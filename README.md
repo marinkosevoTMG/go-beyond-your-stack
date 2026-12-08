@@ -28,7 +28,7 @@ All five capabilities work:
 
 The service makes one kind of LLM call: when you submit a goal in free text, the text and the list of skills are sent to a model through [OpenRouter](https://openrouter.ai), and the model answers with skills and levels from that list. Its answer is checked against the skill graph in code, and nothing is saved until you confirm it on the Review page. Your profile is never sent.
 
-**No key is needed.** By default the LLM is off and a keyword matcher finds the skills you name in the text. The same happens whenever the LLM call fails: the page shows the matcher's proposal and says why the LLM was not used. Each page shows the LLM's state at the top.
+**No key is needed.** By default the LLM is off and a keyword matcher finds the skills you name in the text. The same happens whenever the LLM call fails: the page shows the matcher's proposal and says why the LLM was not used. Each page shows the LLM's state at the top. A missing key, a key the provider rejects, a timeout and an unreadable answer each get their own sentence.
 
 To switch the LLM on, set these in your own shell (never in a file in this repository):
 

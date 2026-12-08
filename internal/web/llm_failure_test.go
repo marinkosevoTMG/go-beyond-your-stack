@@ -134,7 +134,7 @@ func TestEveryLLMFailureEndsInAUsableReviewPage(t *testing.T) {
 			if !strings.Contains(body, "Source of this proposal: <strong>keyword matcher</strong>") {
 				t.Error("the Review page does not name the keyword matcher as the source")
 			}
-			if !strings.Contains(body, "The LLM was not used") || !strings.Contains(body, tt.wantReason) {
+			if !strings.Contains(body, "The LLM gave no proposal") || !strings.Contains(body, tt.wantReason) {
 				t.Errorf("the Review page does not give the reason %q", tt.wantReason)
 			}
 			// The page is usable: the matcher's skills are there, ticked.
@@ -171,5 +171,35 @@ func TestATimedOutLLMCallIsLoggedAsATimeout(t *testing.T) {
 
 	if out := logs.String(); !strings.Contains(out, "outcome=timeout") || strings.Contains(out, "level=ERROR") {
 		t.Errorf("want one informational log line with outcome=timeout, got:\n%s", out)
+	}
+}
+
+func TestLLMFailureIsNamedEvenWhenTheMatcherFindsNothing(t *testing.T) {
+	tests := []struct {
+		name       string
+		reason     mapping.Failure
+		wantReason string
+	}{
+		{"the provider answers with an error", mapping.FailureStatus, "answered with an error"},
+		{"the key is rejected", mapping.FailureAuth, "rejected the API key"},
+		{"the LLM has no suggestions", mapping.FailureNoSuggestions, "found nothing in your text"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newTestHandlerWithLLM(t, filepath.Join(t.TempDir(), "data.json"), mapping.Disabled(tt.reason))
+
+			rec := postForm(t, h, "/users/new-user/goal/proposal", url.Values{"text": {"I want to become a data engineer"}})
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+			}
+			body := rec.Body.String()
+			if !strings.Contains(body, "The LLM gave no proposal") || !strings.Contains(body, tt.wantReason) {
+				t.Errorf("the Goal page does not give the reason %q", tt.wantReason)
+			}
+			if !strings.Contains(body, "The keyword matcher found no skills") || !strings.Contains(body, "catalogue") {
+				t.Error("the Goal page does not say that the matcher found nothing and point to the catalogue")
+			}
+		})
 	}
 }

@@ -185,8 +185,9 @@ type usage struct {
 	promptTokens, completionTokens int
 }
 
-// Map asks the model once, with no retry. Every way this can go wrong is
-// returned as a *FailureError.
+// Map asks the model once, with no retry. Every failure of the call is
+// returned as a *FailureError; text over MaxTextLen is refused with a
+// plain error before any call.
 func (l *LLM) Map(ctx context.Context, text string) (Proposal, error) {
 	if len(text) > MaxTextLen {
 		return Proposal{}, fmt.Errorf("goal text has %d bytes, more than the %d allowed", len(text), MaxTextLen)
@@ -197,14 +198,15 @@ func (l *LLM) Map(ctx context.Context, text string) (Proposal, error) {
 
 	// One log line per call. It never holds the key, the goal text or
 	// anything the model wrote.
-	outcome := "ok"
+	outcome, status := "ok", http.StatusOK
 	var failure *FailureError
 	if errors.As(err, &failure) {
-		outcome = string(failure.Reason)
+		outcome, status = string(failure.Reason), failure.Status
 	}
 	l.log.InfoContext(ctx, "llm call",
 		"model", l.cfg.Model,
 		"outcome", outcome,
+		"status", status,
 		"duration", time.Since(start).Round(time.Millisecond),
 		"prompt_tokens", used.promptTokens,
 		"completion_tokens", used.completionTokens,
@@ -259,11 +261,15 @@ func (l *LLM) ask(ctx context.Context, text string) (Proposal, usage, error) {
 		return Proposal{}, usage{}, transportFailure(err)
 	}
 
-	switch {
-	case resp.StatusCode == http.StatusTooManyRequests:
-		return Proposal{}, usage{}, fail(FailureRateLimit, fmt.Errorf("status %d", resp.StatusCode))
-	case resp.StatusCode != http.StatusOK:
-		return Proposal{}, usage{}, fail(FailureStatus, fmt.Errorf("status %d", resp.StatusCode))
+	if resp.StatusCode != http.StatusOK {
+		reason := FailureStatus
+		switch resp.StatusCode {
+		case http.StatusUnauthorized, http.StatusForbidden:
+			reason = FailureAuth
+		case http.StatusTooManyRequests:
+			reason = FailureRateLimit
+		}
+		return Proposal{}, usage{}, &FailureError{Reason: reason, Status: resp.StatusCode}
 	}
 
 	var envelope chatResponse
@@ -343,8 +349,14 @@ func (l *LLM) validate(content, text string) (Proposal, error) {
 		seen[id] = true
 		p.Requirements = append(p.Requirements, plan.Requirement{Skill: id, Target: level})
 	}
-	if len(p.Requirements) == 0 {
+	switch {
+	case len(p.Requirements) > 0:
+		return p, nil
+	case p.Discarded == 0:
+		// The model answered and proposed nothing, as the instruction
+		// asks it to for a text that names no role, project or stack.
+		return Proposal{}, fail(FailureNoSuggestions, nil)
+	default:
 		return Proposal{Discarded: p.Discarded}, fail(FailureNothingValid, nil)
 	}
-	return p, nil
 }

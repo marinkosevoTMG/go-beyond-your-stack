@@ -48,7 +48,8 @@ func TestLLMFailures(t *testing.T) {
 			want: FailureTimeout,
 		},
 		{name: "server error", handler: status(http.StatusInternalServerError), want: FailureStatus},
-		{name: "invalid key", handler: status(http.StatusUnauthorized), want: FailureStatus},
+		{name: "invalid key", handler: status(http.StatusUnauthorized), want: FailureAuth},
+		{name: "key not allowed", handler: status(http.StatusForbidden), want: FailureAuth},
 		{name: "out of credits", handler: status(http.StatusPaymentRequired), want: FailureStatus},
 		{name: "no provider supports the request", handler: status(http.StatusServiceUnavailable), want: FailureStatus},
 		{name: "model is down", handler: status(http.StatusBadGateway), want: FailureStatus},
@@ -93,7 +94,7 @@ func TestLLMFailures(t *testing.T) {
 		},
 
 		// An answer with nothing usable in it.
-		{name: "no requirements", handler: respond(completion(t, answer(t, "role", "Backend"))), want: FailureNothingValid},
+		{name: "no requirements", handler: respond(completion(t, answer(t, "role", "Backend"))), want: FailureNoSuggestions},
 		{
 			name:    "every requirement is invalid",
 			handler: respond(completion(t, answer(t, "role", "Backend", [2]any{99999, "basic"}, [2]any{git, "guru"}, [2]any{-1, "none"}))),

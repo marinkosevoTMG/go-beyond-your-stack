@@ -155,8 +155,11 @@ func (s *Server) handleProposal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(proposal.Requirements) == 0 {
-		s.renderGoal(w, r, http.StatusOK, goalPage{User: u, Text: text,
-			Notice: "No skills of the skill graph were found in your text. Name the technologies you mean, or pick a goal from the catalogue below."})
+		notice := "No skills of the skill graph were found in your text. Name the technologies you mean, or pick a goal from the catalogue below."
+		if reason := proposal.FallbackReason; reason != "" && reason != mapping.FailureOff {
+			notice = "The LLM gave no proposal: " + reason.Message() + ". The keyword matcher found no skills in your text either. Name the technologies you mean, or pick a goal from the catalogue below."
+		}
+		s.renderGoal(w, r, http.StatusOK, goalPage{User: u, Text: text, Notice: notice})
 		return
 	}
 	s.renderProposal(w, r, u, proposal)

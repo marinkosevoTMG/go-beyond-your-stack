@@ -5,7 +5,7 @@
 <p class="lead">Nothing is saved until you confirm. Untick a skill to leave it out, tick a suggested one to include it, or change a target level.</p>
 <section class="card">
 {{with .Source}}<p class="source{{if $.ShowContrast}} llm{{end}}">Source of this proposal: <strong>{{.}}</strong></p>{{end}}
-{{with .FallbackReason}}<p class="notice" role="status">The LLM was not used: {{.}}. The skills below were found by matching skill names in your text.</p>{{end}}
+{{with .FallbackReason}}<p class="notice" role="status">The LLM gave no proposal: {{.}}. The keyword matcher found the skills below by matching skill names in your text.</p>{{end}}
 {{if .Discarded}}<p class="notice" role="status">{{.Discarded}} suggestion{{if ne .Discarded 1}}s{{end}} of the LLM {{if eq .Discarded 1}}was{{else}}were{{end}} discarded: not a skill of the skill graph, a repeated skill, or an invalid level. The list below may be incomplete.</p>{{end}}
 {{if .ShowContrast}}
 <section id="contrast">
