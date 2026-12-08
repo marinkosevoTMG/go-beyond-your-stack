@@ -1,6 +1,12 @@
 {{define "content"}}
-<p>Pick a demo user. There is no sign-in.</p>
-<ul>
-{{range .Users}}<li><a href="/users/{{.ID}}/profile">{{.Label}}</a></li>
+<p class="lead">Each demo user starts with different skills. Pick one to see the app from their side. There is no sign-in.</p>
+<ul class="cards">
+{{range .Users}}<li class="card row">
+<div>
+<h2>{{.Label}}</h2>
+<p class="meta">{{len .Profile.Held}} skill{{if ne (len .Profile.Held) 1}}s{{end}} · {{with .Goal}}Goal: {{.Label}}{{else}}No goal yet{{end}}</p>
+</div>
+<a class="button" href="/users/{{.ID}}/profile" aria-label="Use {{.Label}}">Use this user</a>
+</li>
 {{end}}</ul>
 {{end}}

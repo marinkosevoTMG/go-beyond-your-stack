@@ -1,37 +1,42 @@
 {{define "nav"}}{{template "usernav" .}}{{end}}
+{{define "who"}}{{template "userwho" .}}{{end}}
 
 {{define "content"}}
+<p class="lead">Record what you already know. Your path skips any skill you already hold at the level a goal needs.</p>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 
 <h2>Held skills</h2>
 {{if .Rows}}
+<div class="card table">
 <table id="held">
 <thead>
-<tr><th>Skill</th><th>Level</th><th>Years of experience</th><th></th></tr>
+<tr><th>Skill</th><th>Level</th><th>Years</th><th class="actions">Actions</th></tr>
 </thead>
 <tbody>
 {{range .Rows}}{{$row := .}}
 <tr>
-<td>{{.Skill.Name}}</td>
+<th scope="row">{{.Skill.Name}}</th>
 <td>
 <select name="level" form="edit-{{.Skill.ID}}" aria-label="Level of {{.Skill.Name}}">
 {{range $.Levels}}<option value="{{.}}"{{if eq . $row.Level}} selected{{end}}>{{.}}</option>
 {{end}}</select>
 </td>
 <td><input type="number" name="years" form="edit-{{.Skill.ID}}" value="{{.Years}}" min="0" max="60" aria-label="Years of {{.Skill.Name}}"></td>
-<td>
+<td class="actions">
 <form id="edit-{{.Skill.ID}}" method="post" action="/users/{{$.User.ID}}/profile/skills/{{.Skill.ID}}"><button>Save</button></form>
-<form method="post" action="/users/{{$.User.ID}}/profile/skills/{{.Skill.ID}}/remove"><button>Remove</button></form>
+<form method="post" action="/users/{{$.User.ID}}/profile/skills/{{.Skill.ID}}/remove"><button class="quiet">Remove</button></form>
 </td>
 </tr>
 {{end}}</tbody>
 </table>
+</div>
 {{else}}
 <p>No skills yet. Add the first one below.</p>
 {{end}}
 
+<section class="card">
 <h2>Add a skill</h2>
-<form method="post" action="/users/{{.User.ID}}/profile/skills">
+<form class="fields" method="post" action="/users/{{.User.ID}}/profile/skills">
 <p>
 <label for="skill">Skill</label>
 <input id="skill" name="skill" list="skills" value="{{.Form.Skill}}" placeholder="Type part of a name" autocomplete="off" required>
@@ -49,6 +54,8 @@
 <label for="years">Years of experience</label>
 <input id="years" type="number" name="years" value="{{if .Form.Years}}{{.Form.Years}}{{else}}0{{end}}" min="0" max="60">
 </p>
-<button>Add skill</button>
+<button class="primary">Add skill</button>
 </form>
+<p class="meta">Basic: you have used it. Working: you use it without help. Advanced: you could teach it.</p>
+</section>
 {{end}}

@@ -37,7 +37,7 @@ The first command should list the commits for that decision. The second should s
 |---|---|
 | Stack you built in | Go 1.27 |
 | Interface (API, CLI, UI, other) | UI, server-rendered HTML |
-| Coding agent(s) and model(s) | Claude Code with Claude Fable 5.2. The plan was reviewed once by a panel of four models (Grok, Claude Opus, Claude Fable, GPT) |
+| Coding agent(s) and model(s) | Claude Code with Claude Fable 5.2. The plan was reviewed once by a panel of four models (Grok, Claude Opus, Claude Fable, GPT). The look was drafted in Claude Design from a prompt the agent wrote (I chose blue and yellow); the agent adapted it to the templates |
 | LLM used in the agent feature | `anthropic/claude-haiku-5.5` through OpenRouter (D6) |
 | Extensions built, if any | None yet |
 

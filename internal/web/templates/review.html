@@ -1,8 +1,10 @@
 {{define "nav"}}{{template "usernav" .}}{{end}}
+{{define "who"}}{{template "userwho" .}}{{end}}
 
 {{define "content"}}
-<p>Nothing is saved until you confirm. Untick a skill to leave it out, tick a suggested one to include it, or change a target level.</p>
-{{with .Source}}<p>Source of this proposal: <strong>{{.}}</strong></p>{{end}}
+<p class="lead">Nothing is saved until you confirm. Untick a skill to leave it out, tick a suggested one to include it, or change a target level.</p>
+<section class="card">
+{{with .Source}}<p class="source{{if $.ShowContrast}} llm{{end}}">Source of this proposal: <strong>{{.}}</strong></p>{{end}}
 {{with .FallbackReason}}<p class="notice" role="status">The LLM was not used: {{.}}. The skills below were found by matching skill names in your text.</p>{{end}}
 {{if .Discarded}}<p class="notice" role="status">{{.Discarded}} suggestion{{if ne .Discarded 1}}s{{end}} of the LLM {{if eq .Discarded 1}}was{{else}}were{{end}} discarded: not a skill of the skill graph, a repeated skill, or an invalid level. The list below may be incomplete.</p>{{end}}
 {{if .ShowContrast}}
@@ -10,9 +12,12 @@
 <p>Matching skill names alone would have found: {{range $i, $name := .KeywordsFound}}{{if $i}}, {{end}}<strong>{{$name}}</strong>{{else}}nothing{{end}}. Skills marked "added by the LLM" go beyond the words of your text.</p>
 </section>
 {{end}}
+</section>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 
-<form method="post" action="/users/{{.User.ID}}/goal">
+<form class="card flush" method="post" action="/users/{{.User.ID}}/goal">
+<div class="pad">
+<h2>Goal details</h2>
 <input type="hidden" name="source" value="{{.Source}}">
 <p>
 <label for="label">Goal</label>
@@ -24,18 +29,21 @@
 {{range .Kinds}}<option value="{{.}}"{{if eq . $.Kind}} selected{{end}}>{{.}}</option>
 {{end}}</select>
 </p>
+<h2>Skills</h2>
+<p class="meta">The target level is where you want to get to, not where you are now.</p>
+</div>
 <table id="proposal">
 <thead>
-<tr><th>Include</th><th>Skill</th><th>Target level</th></tr>
+<tr><th class="check">Include</th><th>Skill</th><th>Target level</th></tr>
 </thead>
 <tbody>
 {{range .Rows}}{{$row := .}}
 <tr>
-<td>
+<td class="check">
 <input type="hidden" name="skill" value="{{.Skill.ID}}">
 <input type="checkbox" name="include-{{.Skill.ID}}"{{if .Included}} checked{{end}} aria-label="Include {{.Skill.Name}}">
 </td>
-<td>{{.Skill.Name}}{{with .SuggestedFor}} <small>(suggested: {{.}} builds on it)</small>{{end}}{{if .AddedByLLM}} <small class="llm">(added by the LLM)</small>{{end}}</td>
+<th scope="row">{{.Skill.Name}}{{with .SuggestedFor}} <small class="tag">suggested: {{.}} builds on it</small>{{end}}{{if .AddedByLLM}} <small class="tag llm">added by the LLM</small>{{end}}</th>
 <td>
 <select name="level-{{.Skill.ID}}" aria-label="Target level of {{.Skill.Name}}">
 {{range $.Levels}}<option value="{{.}}"{{if eq . $row.Level}} selected{{end}}>{{.}}</option>
@@ -44,8 +52,8 @@
 </tr>
 {{end}}</tbody>
 </table>
-<p>
-<button>Confirm goal</button>
+<p class="pad buttons">
+<button class="primary">Confirm goal</button>
 <a href="/users/{{.User.ID}}/goal">Cancel</a>
 </p>
 </form>

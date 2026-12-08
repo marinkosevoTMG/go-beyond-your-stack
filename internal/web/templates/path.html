@@ -1,9 +1,13 @@
 {{define "nav"}}{{template "usernav" .}}{{end}}
+{{define "who"}}{{template "userwho" .}}{{end}}
 
 {{define "content"}}
 {{with .User.Goal}}
-<p>Goal: <strong>{{.Label}}</strong> ({{.Kind}})</p>
+<p class="goal-name">Goal: <strong>{{.Label}}</strong> <span class="pill">Kind: {{.Kind}}</span> <a href="/users/{{$.User.ID}}/gap">See the gap</a></p>
+<section class="card">
 <p id="progress">{{$.Done}} of {{$.Total}} steps done.{{if $.AllDone}} You have reached this goal.{{end}}</p>
+<progress max="{{$.Total}}" value="{{$.Done}}" aria-hidden="true"></progress>
+</section>
 
 {{with $.Change}}
 <section id="change" aria-label="What changed">
@@ -32,18 +36,19 @@
 
 <ol id="steps">
 {{range $.Steps}}<li class="step {{.Status}}">
-<span class="status">{{.Status}}</span>
+<div class="what">
 <strong>{{.Skill.Name}}</strong>
-{{if .Open}}from {{.Held}} to {{.Target}}{{else}}at {{.Held}}, target {{.Target}}{{end}}
-<br>
+<span>{{if .Open}}from {{.Held}} to {{.Target}}{{else}}at {{.Held}}, target {{.Target}}{{end}}</span>
 <small>Part of the goal "{{$.User.Goal.Label}}"{{with .BuildsOn}}; builds on {{.}}{{end}}.</small>
+</div>
+<span class="status">{{.Status}}</span>
 {{if .Open}}
 <form method="post" action="/users/{{$.User.ID}}/path/steps/{{.Skill.ID}}/done"><button>Mark done</button></form>
 {{end}}
 </li>
 {{end}}</ol>
 
-<p><small>Completion is self-assessed: marking a step done raises that skill in your profile to the target level. To undo it, lower the level on the Profile page.</small></p>
+<p class="meta"><small>Completion is self-assessed: marking a step done raises that skill in your profile to the target level. To undo it, lower the level on the Profile page.</small></p>
 {{else}}
 <p>No goal yet. <a href="/users/{{.User.ID}}/goal">Choose a goal</a> to get a path.</p>
 {{end}}

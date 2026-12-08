@@ -64,11 +64,11 @@ func TestDemoControlsAreOnEveryPage(t *testing.T) {
 		if !strings.Contains(strip, "Demo controls") || !strings.Contains(strip, "LLM: status of fail-status") {
 			t.Errorf("GET %s: the strip does not show the mode in effect", target)
 		}
-		if !strings.Contains(strip, `<option value="fail-status" selected>`) {
+		if !strings.Contains(strip, `<button name="mode" value="fail-status" aria-pressed="true">`) {
 			t.Errorf("GET %s: the current mode is not selected in the list", target)
 		}
 		for _, m := range mapping.Modes() {
-			if !strings.Contains(strip, `<option value="`+string(m)+`"`) {
+			if !strings.Contains(strip, `<button name="mode" value="`+string(m)+`"`) {
 				t.Errorf("GET %s: the strip does not offer mode %q", target, m)
 			}
 		}

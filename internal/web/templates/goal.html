@@ -1,34 +1,43 @@
 {{define "nav"}}{{template "usernav" .}}{{end}}
+{{define "who"}}{{template "userwho" .}}{{end}}
 
 {{define "content"}}
-<h2>Current goal</h2>
+<p class="lead">Say what you want to be able to do. You review the proposed skills before anything is saved.</p>
+<section class="card">
+<h2 class="eyebrow">Current goal</h2>
 {{with .User.Goal}}
-<p><strong>{{.Label}}</strong> ({{.Kind}}), {{len .Requirements}} skills. <a href="/users/{{$.User.ID}}/gap">See the gap</a></p>
-<p>Choosing a new goal below replaces this one.</p>
+<p class="goal-name"><strong>{{.Label}}</strong> <span class="pill">Kind: {{.Kind}}</span> {{len .Requirements}} skills</p>
+<p class="links"><a href="/users/{{$.User.ID}}/gap">See the gap</a> <a href="/users/{{$.User.ID}}/path">See the path</a></p>
+<p class="meta">Choosing a new goal below replaces this one.</p>
 {{else}}
 <p>No goal yet. Describe one, or pick one from the catalogue.</p>
 {{end}}
+</section>
 
+<section class="card">
 <h2>Describe your goal</h2>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 {{with .Notice}}<p class="notice" role="status">{{.}}</p>{{end}}
 <form method="post" action="/users/{{.User.ID}}/goal/proposal">
 <p>
-<label for="text">In your own words: a role, a project or a new stack</label><br>
-<textarea id="text" name="text" rows="3" cols="60" maxlength="{{.MaxText}}" required placeholder="I want to move to a backend role on a Go team, building APIs with Postgres and Docker">{{.Text}}</textarea>
+<label for="text">In your own words: a role, a project or a new stack</label>
+<textarea id="text" name="text" rows="4" maxlength="{{.MaxText}}" required placeholder="I want to move to a backend role on a Go team, building APIs with Postgres and Docker">{{.Text}}</textarea>
 </p>
-<button>Propose skills</button>
+<p class="meta">The LLM turns this into a list of skills. If it is off or does not answer, a keyword matcher does it instead.</p>
+<button class="primary">Propose skills</button>
 </form>
+</section>
 
 <h2>Catalogue</h2>
+<p class="lead">Ready-made goals. Each one opens the same review step, so you can change it before saving.</p>
 {{range .Groups}}
-<h3>{{.Kind}}</h3>
-<ul>
+<h3 class="group">{{.Kind}}</h3>
+<ul class="card list">
 {{range .Entries}}<li>
 <form method="post" action="/users/{{$.User.ID}}/goal/proposal">
 <input type="hidden" name="catalogue" value="{{.ID}}">
-{{.Goal.Label}} ({{len .Goal.Requirements}} skills)
-<button>Review</button>
+<span><strong>{{.Goal.Label}}</strong> <span class="meta">({{len .Goal.Requirements}} skills)</span></span>
+<button class="outline">Review</button>
 </form>
 </li>
 {{end}}</ul>

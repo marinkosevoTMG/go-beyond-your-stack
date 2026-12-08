@@ -8,23 +8,20 @@
 </head>
 <body>
 {{with demoControls}}
-<aside id="demo-controls" aria-label="Demo controls">
+<aside id="demo-controls" aria-label="Demo controls" title="Open to every visitor of this demo; resets when the service restarts. The fail modes send the real LLM call to a built-in endpoint that misbehaves.">
+<p><span>Demo controls</span> <strong id="llm-status">LLM: {{.Status}}</strong></p>
 <form method="post" action="/demo/llm-mode">
 <input type="hidden" name="back" value="{{$.Path}}">
-<strong>Demo controls</strong>
-<span id="llm-status">LLM: {{.Status}}</span>
-<label for="llm-mode">Switch to</label>
-<select id="llm-mode" name="mode">
-{{$mode := .Mode}}{{range .Modes}}<option value="{{.}}"{{if eq . $mode}} selected{{end}}>{{.Label}}</option>
-{{end}}</select>
-<button>Switch</button>
-<small>Open to every visitor of this demo; resets when the service restarts. The fail modes send the real LLM call to a built-in endpoint that misbehaves.</small>
-</form>
+{{$mode := .Mode}}{{range .Modes}}<button name="mode" value="{{.}}" aria-pressed="{{if eq . $mode}}true{{else}}false{{end}}">{{if eq . $mode}}✓ {{end}}{{.Label}}</button>
+{{end}}</form>
 </aside>
 {{end}}
 <header>
-<a href="/">Learning paths</a>
-{{block "nav" .Page}}{{end}}
+<div class="bar">
+<a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="14" width="5" height="8" rx="1"/><rect x="9.5" y="8" width="5" height="14" rx="1"/><rect x="17" y="2" width="5" height="20" rx="1"/></svg>Learning paths</a>
+{{block "who" .}}<p class="who">No user selected</p>{{end}}
+</div>
+{{block "nav" .}}{{end}}
 </header>
 <main>
 <h1>{{.Page.Title}}</h1>
@@ -35,11 +32,15 @@
 {{end}}
 
 {{define "usernav"}}
-<nav aria-label="{{.User.Label}}">
-<strong>{{.User.Label}}</strong>
-<a href="/users/{{.User.ID}}/profile">Profile</a>
-<a href="/users/{{.User.ID}}/goal">Goal</a>
-<a href="/users/{{.User.ID}}/gap">Gap</a>
-<a href="/users/{{.User.ID}}/path">Path</a>
+<nav aria-label="{{.Page.User.Label}}">
+<ul>
+{{$base := printf "/users/%s/" .Page.User.ID}}
+<li><a href="{{$base}}profile"{{if inSection .Path "profile"}} aria-current="page"{{end}}>Profile</a></li>
+<li><a href="{{$base}}goal"{{if inSection .Path "goal"}} aria-current="page"{{end}}>Goal</a></li>
+<li><a href="{{$base}}gap"{{if inSection .Path "gap"}} aria-current="page"{{end}}>Gap</a></li>
+<li><a href="{{$base}}path"{{if inSection .Path "path"}} aria-current="page"{{end}}>Path</a></li>
+</ul>
 </nav>
 {{end}}
+
+{{define "userwho"}}<p class="who"><span>Demo user</span> <strong>{{.Page.User.Label}}</strong> <a href="/">Switch user</a></p>{{end}}

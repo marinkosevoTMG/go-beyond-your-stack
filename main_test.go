@@ -248,7 +248,7 @@ func TestFailModesRunTheRealClientAgainstTheStandIn(t *testing.T) {
 		t.Run(string(tt.mode), func(t *testing.T) {
 			// The demo control redirects back to the page it was used on.
 			page := post("/demo/llm-mode", url.Values{"mode": {string(tt.mode)}, "back": {"/users/php-developer/goal"}})
-			if !strings.Contains(page, `<option value="`+string(tt.mode)+`" selected>`) {
+			if !strings.Contains(page, `<button name="mode" value="`+string(tt.mode)+`" aria-pressed="true">`) {
 				t.Fatalf("the demo controls do not show mode %q as current", tt.mode)
 			}
 
@@ -264,7 +264,7 @@ func TestFailModesRunTheRealClientAgainstTheStandIn(t *testing.T) {
 				t.Errorf("the Review page does not give the reason %q", tt.wantReason)
 			}
 			for _, name := range []string{"Golang", "PostgreSQL", "Docker"} {
-				if !strings.Contains(review, "<td>"+name) {
+				if !strings.Contains(review, `<th scope="row">`+name) {
 					t.Errorf("%s is not proposed", name)
 				}
 			}

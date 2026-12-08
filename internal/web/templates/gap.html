@@ -1,54 +1,62 @@
 {{define "nav"}}{{template "usernav" .}}{{end}}
+{{define "who"}}{{template "userwho" .}}{{end}}
 
 {{define "requirementrow"}}<tr>
-<td>{{.Row.Skill.Name}}</td>
+<th scope="row">{{.Row.Skill.Name}}</th>
 <td>{{.Row.Held}}</td>
 <td>
 <select name="level" form="level-{{.Row.Skill.ID}}" aria-label="Target level of {{.Row.Skill.Name}}">
 {{range .Levels}}<option value="{{.}}"{{if eq . $.Row.Target}} selected{{end}}>{{.}}</option>
 {{end}}</select>
 </td>
-<td>
+<td class="actions">
 <form id="level-{{.Row.Skill.ID}}" method="post" action="/users/{{.UserID}}/gap/skills/{{.Row.Skill.ID}}"><button>Save</button></form>
-<form method="post" action="/users/{{.UserID}}/gap/skills/{{.Row.Skill.ID}}/remove"><button>Remove</button></form>
+<form method="post" action="/users/{{.UserID}}/gap/skills/{{.Row.Skill.ID}}/remove"><button class="quiet">Remove</button></form>
 </td>
 </tr>
 {{end}}
 
 {{define "content"}}
 {{with .User.Goal}}
-<p>Goal: <strong>{{.Label}}</strong> ({{.Kind}})</p>
+<p class="goal-name">Goal: <strong>{{.Label}}</strong> <span class="pill">Kind: {{.Kind}}</span> <a href="/users/{{$.User.ID}}/goal">Change goal</a></p>
 {{with $.Error}}<p class="error" role="alert">{{.}}</p>{{end}}
-{{if $.User.Previous}}<p>The goal changed. <a href="/users/{{$.User.ID}}/path">See what changed on the path</a></p>{{end}}
+{{if $.User.Previous}}<p class="info">The goal changed. <a href="/users/{{$.User.ID}}/path">See what changed on the path</a></p>{{end}}
 
 <h2>Missing skills</h2>
+<p class="lead">These become the steps on your path.</p>
 {{if $.Missing}}
+<div class="card table">
 <table id="missing">
 <thead>
-<tr><th>Skill</th><th>Your level</th><th>Target level</th><th></th></tr>
+<tr><th>Skill</th><th>Your level</th><th>Target level</th><th class="actions">Actions</th></tr>
 </thead>
 <tbody>
 {{range $.Missing}}{{template "requirementrow" (rowData . $.Levels $.User.ID)}}{{end}}</tbody>
 </table>
+</div>
 {{else}}
 <p>Nothing is missing. You hold every skill of this goal at its target level.</p>
 {{end}}
 
 <h2>Already met</h2>
+<p class="lead">You hold these at the level the goal needs.</p>
 {{if $.Met}}
+<div class="card table met">
 <table id="met">
 <thead>
-<tr><th>Skill</th><th>Your level</th><th>Target level</th><th></th></tr>
+<tr><th>Skill</th><th>Your level</th><th>Target level</th><th class="actions">Actions</th></tr>
 </thead>
 <tbody>
 {{range $.Met}}{{template "requirementrow" (rowData . $.Levels $.User.ID)}}{{end}}</tbody>
 </table>
+</div>
 {{else}}
 <p>None of this goal's skills is at its target level yet.</p>
 {{end}}
 
+<section class="card">
 <h2>Add a skill to the goal</h2>
-<form method="post" action="/users/{{$.User.ID}}/gap/skills">
+<form class="fields" method="post" action="/users/{{$.User.ID}}/gap/skills">
 <p>
 <label for="skill">Skill</label>
 <input id="skill" name="skill" list="skills" value="{{$.Form.Skill}}" placeholder="Type part of a name" autocomplete="off" required>
@@ -62,8 +70,9 @@
 {{range $.Levels}}<option value="{{.}}"{{if eq .String $.Form.Level}} selected{{end}}>{{.}}</option>
 {{end}}</select>
 </p>
-<button>Add to goal</button>
+<button class="primary">Add to goal</button>
 </form>
+</section>
 {{else}}
 <p>No goal yet. <a href="/users/{{.User.ID}}/goal">Choose a goal</a> to see the gap.</p>
 {{end}}

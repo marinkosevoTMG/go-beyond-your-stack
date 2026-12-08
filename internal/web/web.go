@@ -36,6 +36,11 @@ var templateFuncs = template.FuncMap{
 	"rowData": func(row gapRow, levels []profile.Level, userID string) requirementRowData {
 		return requirementRowData{Row: row, Levels: levels, UserID: userID}
 	},
+	// inSection reports whether the request path belongs to one of a
+	// user's sections, so the navigation can mark the current one.
+	"inSection": func(path, section string) bool {
+		return strings.Contains(path, "/"+section)
+	},
 }
 
 // requirementRowData is the data of one requirement row on the Gap page.

@@ -16,7 +16,7 @@ const demoSentence = "I want to move to a backend role on a Go team, building AP
 func proposalRow(t *testing.T, body, name string) string {
 	t.Helper()
 	table := section(body, "proposal")
-	i := strings.Index(table, "<td>"+name)
+	i := strings.Index(table, `<th scope="row">`+name)
 	if i < 0 {
 		return ""
 	}
