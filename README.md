@@ -87,3 +87,16 @@ git config core.hooksPath .githooks
 
 - `pre-commit` blocks unformatted Go, `go vet` failures and secrets (needs [gitleaks](https://github.com/gitleaks/gitleaks)).
 - `commit-msg` checks that every `Decision: D<n>` trailer names a decision in the work log.
+
+## How it was built with an agent
+
+The service was built with Claude Code. These files show how:
+
+| File | What it holds |
+|---|---|
+| [`CLAUDE.md`](CLAUDE.md) | The rules the agent worked under |
+| [`.worklog/README.md`](.worklog/README.md) | The decisions, who proposed what, and a look back at each |
+| [`.scratch/learning-paths/`](.scratch/learning-paths/) | The spec and the 14 tickets the work was cut into |
+| [`docs/agents/`](docs/agents/) | Where the agent finds the tickets and the domain words |
+| [`docs/agents/session-log.md`](docs/agents/session-log.md) | A readable copy of the session: what was asked, what was answered, and each tool call. Paths, emails and identifiers are replaced |
+| [`.githooks/`](.githooks/) | The checks run on every commit: `gofmt`, `go vet`, a secret scan, and the decision trailer |
