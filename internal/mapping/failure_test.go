@@ -194,3 +194,38 @@ func TestEveryFailureFallsBackToTheMatcher(t *testing.T) {
 		})
 	}
 }
+
+func TestLLMLogsTheStatusOfARefusedCall(t *testing.T) {
+	tests := []struct {
+		name    string
+		handler http.HandlerFunc
+		want    string
+		absent  string
+	}{
+		{name: "the key is rejected", handler: status(http.StatusUnauthorized), want: "http_status=401"},
+		{name: "the provider is down", handler: status(http.StatusBadGateway), want: "http_status=502"},
+		{name: "the answer is prose", handler: respond(completion(t, "Sure, here are some skills.")), absent: "http_status"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var logs bytes.Buffer
+			srv := httptest.NewServer(tt.handler)
+			defer srv.Close()
+			llm, err := NewLLM(LLMConfig{Endpoint: srv.URL, APIKey: testKey, Model: testModel, Timeout: time.Second},
+				kitGraph(t), slog.New(slog.NewTextHandler(&logs, nil)))
+			if err != nil {
+				t.Fatalf("NewLLM() error = %v", err)
+			}
+			if _, err := llm.Map(context.Background(), goalText); err == nil {
+				t.Fatal("Map() error = nil, want a failure")
+			}
+			out := logs.String()
+			if tt.want != "" && !strings.Contains(out, tt.want) {
+				t.Errorf("the log line does not have %s:\n%s", tt.want, out)
+			}
+			if tt.absent != "" && strings.Contains(out, tt.absent) {
+				t.Errorf("the log line has %s though the provider answered:\n%s", tt.absent, out)
+			}
+		})
+	}
+}

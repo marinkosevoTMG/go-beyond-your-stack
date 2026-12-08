@@ -198,20 +198,22 @@ func (l *LLM) Map(ctx context.Context, text string) (Proposal, error) {
 
 	// One log line per call. It never holds the key, the goal text or
 	// anything the model wrote.
-	outcome, status := "ok", http.StatusOK
+	attrs := []any{"model", l.cfg.Model, "outcome", "ok"}
 	var failure *FailureError
 	if errors.As(err, &failure) {
-		outcome, status = string(failure.Reason), failure.Status
+		attrs[3] = string(failure.Reason)
+		if failure.Status != 0 {
+			// The provider's refusal, as a number; never its words.
+			attrs = append(attrs, "http_status", failure.Status)
+		}
 	}
-	l.log.InfoContext(ctx, "llm call",
-		"model", l.cfg.Model,
-		"outcome", outcome,
-		"status", status,
+	attrs = append(attrs,
 		"duration", time.Since(start).Round(time.Millisecond),
 		"prompt_tokens", used.promptTokens,
 		"completion_tokens", used.completionTokens,
 		"discarded", p.Discarded,
 	)
+	l.log.InfoContext(ctx, "llm call", attrs...)
 	return p, err
 }
 
