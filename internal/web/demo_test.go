@@ -138,6 +138,8 @@ func TestDemoControlsOnlyReturnToThisSite(t *testing.T) {
 		{"//example.com/", "/"},
 		{`/\example.com`, "/"},
 		{"javascript:alert(1)", "/"},
+		{"/\t/example.com", "/"},
+		{"/\n/example.com", "/"},
 	}
 	for _, tt := range tests {
 		rec := postForm(t, h, "/demo/llm-mode", url.Values{"mode": {"off"}, "back": {tt.back}})

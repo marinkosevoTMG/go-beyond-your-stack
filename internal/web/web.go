@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/catalogue"
@@ -218,6 +219,11 @@ func (s *Server) handleSetLLMMode(w http.ResponseWriter, r *http.Request) {
 // so that a form cannot send the browser somewhere else.
 func localPath(path string) string {
 	if !strings.HasPrefix(path, "/") || strings.HasPrefix(path, "//") || strings.Contains(path, "\\") {
+		return "/"
+	}
+	// A browser drops tabs and line breaks from an address, which can
+	// turn a harmless-looking path into one that names another site.
+	if u, err := url.Parse(path); err != nil || u.Host != "" || u.Scheme != "" {
 		return "/"
 	}
 	return path

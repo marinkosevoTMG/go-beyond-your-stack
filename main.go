@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -70,7 +71,7 @@ func configFromEnv(getenv func(string) string) (config, error) {
 		llmEndpoint: "https://openrouter.ai/api/v1/chat/completions",
 		llmMode:     mapping.ModeOff,
 		llmTimeout:  10 * time.Second,
-		llmKey:      getenv("OPENROUTER_API_KEY"),
+		llmKey:      strings.TrimSpace(getenv("OPENROUTER_API_KEY")),
 		llmModel:    getenv("LEARNPATH_LLM_MODEL"),
 	}
 	if v := getenv("LEARNPATH_ADDR"); v != "" {
@@ -236,6 +237,8 @@ func serve(ctx context.Context, ln net.Listener, h http.Handler, log *slog.Logge
 	srv := &http.Server{
 		Handler:           h,
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	serveErr := make(chan error, 1)

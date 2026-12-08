@@ -44,7 +44,7 @@ var aliases = []alias{
 	{text: "C sharp", skill: "C#"},
 	{text: "SQL Server", skill: "MSSQL"},
 	{text: "Spring", skill: "Spring Boot"},
-	{text: "REST", skill: "REST API"},
+	{text: "REST", skill: "REST API", exact: true},
 	{text: "RESTful", skill: "REST API"},
 	{text: "ML", skill: "Machine Learning"},
 	{text: "Power BI", skill: "Microsoft Power BI"},
@@ -116,8 +116,7 @@ func (m *Matcher) Map(ctx context.Context, text string) (Proposal, error) {
 				break
 			}
 			start := from + i
-			end := start + len(t.text)
-			if wholeWord(haystack, start, &end) {
+			if end, ok := wholeWord(haystack, start, start+len(t.text)); ok {
 				found = append(found, span{start: start, end: end, skill: t.skill})
 			}
 			from = start + 1
@@ -164,22 +163,21 @@ func asciiLower(s string) string {
 	return string(b)
 }
 
-// wholeWord reports whether s[start:*end] stands on its own: no letter or
+// wholeWord reports whether s[start:end] stands on its own: no letter or
 // digit right before it, and none right after. A single plural "s" after
-// it is accepted, and *end is moved past it.
-func wholeWord(s string, start int, end *int) bool {
+// it is accepted; the end returned is then one past it.
+func wholeWord(s string, start, end int) (int, bool) {
 	if r, _ := utf8.DecodeLastRuneInString(s[:start]); isWordRune(r) {
-		return false
+		return end, false
 	}
-	rest := s[*end:]
+	rest := s[end:]
 	if strings.HasPrefix(rest, "s") || strings.HasPrefix(rest, "S") {
 		if r, _ := utf8.DecodeRuneInString(rest[1:]); !isWordRune(r) {
-			*end++
-			return true
+			return end + 1, true
 		}
 	}
 	r, _ := utf8.DecodeRuneInString(rest)
-	return !isWordRune(r)
+	return end, !isWordRune(r)
 }
 
 // isWordRune reports whether r can be part of a word. The rune that

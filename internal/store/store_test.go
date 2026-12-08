@@ -7,10 +7,12 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/plan"
 	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/profile"
+	"github.com/marinkosevoTMG/go-beyond-your-stack/internal/skill"
 )
 
 func labels(users []User) []string {
@@ -257,5 +259,38 @@ func TestUserReturnsACopy(t *testing.T) {
 	again, _ := s.User(ctx, "php-developer")
 	if again.Profile.Held[0].Level == profile.None {
 		t.Error("User() exposed the store's own profile")
+	}
+}
+
+func TestUpdateUserIsSafeForConcurrentUse(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, filepath.Join(t.TempDir(), "data.json"))
+	if err != nil {
+		t.Fatalf("Open() error = %v", err)
+	}
+
+	const writers = 8
+	var wg sync.WaitGroup
+	for i := range writers {
+		wg.Go(func() {
+			err := s.UpdateUser(ctx, "new-user", func(u *User) error {
+				return u.Profile.Set(profile.Held{Skill: skill.ID(i + 1), Level: profile.Basic})
+			})
+			if err != nil {
+				t.Errorf("UpdateUser() error = %v", err)
+			}
+			if _, err := s.Users(ctx); err != nil {
+				t.Errorf("Users() error = %v", err)
+			}
+		})
+	}
+	wg.Wait()
+
+	u, err := s.User(ctx, "new-user")
+	if err != nil {
+		t.Fatalf("User() error = %v", err)
+	}
+	if got := len(u.Profile.Held); got != writers {
+		t.Errorf("%d held skills, want %d: an update was lost", got, writers)
 	}
 }
