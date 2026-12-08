@@ -228,8 +228,23 @@ func (s *Server) notFound(w http.ResponseWriter, r *http.Request, message string
 	s.render(w, r, http.StatusNotFound, "error", errorPage{Title: "Not found", Message: message})
 }
 
-// view is what every template gets: the page's own data and the path of
-// the request, which the demo controls return to.
+// pagePath returns the path of a page a browser can ask for again. A
+// page shown in answer to a form, such as the Review page, has the path
+// of the form; the page it belongs to is the user's section.
+func pagePath(r *http.Request) string {
+	path := r.URL.Path
+	if r.Method == http.MethodGet {
+		return path
+	}
+	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	if len(parts) < 3 || parts[0] != "users" {
+		return "/"
+	}
+	return "/" + strings.Join(parts[:3], "/")
+}
+
+// view is what every template gets: the page's own data and the path the
+// demo controls return to.
 type view struct {
 	Page any
 	Path string
@@ -239,7 +254,7 @@ type view struct {
 // never sends half a page.
 func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, page string, data any) {
 	var buf bytes.Buffer
-	if err := s.pages[page].ExecuteTemplate(&buf, "base", view{Page: data, Path: r.URL.Path}); err != nil {
+	if err := s.pages[page].ExecuteTemplate(&buf, "base", view{Page: data, Path: pagePath(r)}); err != nil {
 		s.log.ErrorContext(r.Context(), "rendering page", "page", page, "err", err)
 		http.Error(w, "Something went wrong.", http.StatusInternalServerError)
 		return

@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"path/filepath"
 	"strings"
@@ -143,5 +144,29 @@ func TestDemoControlsOnlyReturnToThisSite(t *testing.T) {
 		if got := rec.Header().Get("Location"); got != tt.want {
 			t.Errorf("back %q: redirect to %q, want %q", tt.back, got, tt.want)
 		}
+	}
+}
+
+func TestPagePath(t *testing.T) {
+	tests := []struct {
+		name   string
+		method string
+		path   string
+		want   string
+	}{
+		{"a page that was asked for", http.MethodGet, "/users/new-user/gap", "/users/new-user/gap"},
+		{"the list of users", http.MethodGet, "/", "/"},
+		{"the Review page", http.MethodPost, "/users/new-user/goal/proposal", "/users/new-user/goal"},
+		{"a refused goal", http.MethodPost, "/users/new-user/goal", "/users/new-user/goal"},
+		{"a refused skill", http.MethodPost, "/users/new-user/profile/skills/12", "/users/new-user/profile"},
+		{"a form outside the users", http.MethodPost, "/demo/llm-mode", "/"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := httptest.NewRequest(tt.method, tt.path, nil)
+			if got := pagePath(r); got != tt.want {
+				t.Errorf("pagePath(%s %s) = %q, want %q", tt.method, tt.path, got, tt.want)
+			}
+		})
 	}
 }
