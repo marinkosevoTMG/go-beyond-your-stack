@@ -325,3 +325,12 @@ progress::-moz-progress-bar { background: var(--blue); border-radius: 200px; }
 .step.next::before { border-color: var(--ink); background: var(--ink); color: var(--white); }
 .step.next .status { border-color: var(--white); background: var(--white); color: var(--ink); }
 .step.next small { color: var(--ink-2); }
+
+/* Hover: every control answers the pointer. */
+button:hover { background: var(--blue-tint); }
+button.quiet:hover { background: var(--chip); }
+#demo-controls button:hover { background: rgba(255, 255, 255, 0.18); }
+#demo-controls button[aria-pressed="true"]:hover { background: var(--white); }
+header nav a:hover { border-bottom-color: var(--field); color: var(--blue); }
+header nav a[aria-current]:hover { border-bottom-color: var(--blue); }
+.card.row:hover { border-color: var(--field); }
